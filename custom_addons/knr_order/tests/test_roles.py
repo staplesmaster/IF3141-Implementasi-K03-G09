@@ -79,6 +79,8 @@ class TestRoleMatrix(KnrCase):
             with self.assertRaises(AccessError, msg=role):
                 order.with_user(self.users[role]).action_start_production()
         order.with_user(self.users["bakery"]).action_start_production()
+        self.assertEqual(order.state, "capacity")
+        order.with_user(self.users["kitchen"]).action_start_production()
         self.assertEqual(order.state, "produced")
         for role in ("controller", "bakery"):
             with self.assertRaises(AccessError, msg=role):

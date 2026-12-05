@@ -4,14 +4,15 @@ Addon Odoo 17 untuk mendukung proses PB-04 Pemesanan dan Pengiriman Catering/Sna
 
 ## Fitur dan layar
 
-1. **Daftar Pesanan / Form Pesanan** — nomor unik, klien, item, kuantitas, jadwal, alamat, jarak, catatan, total dan ongkos kirim. Pencarian mendukung filter rentang Tanggal Layanan.
-2. **Detail & Riwayat Pesanan** — chatter, riwayat perubahan, riwayat kapasitas, status pemenuhan, dan catatan pengiriman.
-3. **Konfirmasi Kapasitas** — Kepala Bakery dan Kepala Dapur Saji mencatat Sanggup/Tidak Sanggup beserta alasan. Status Kapasitas Dikonfirmasi hanya tercapai jika seluruh departemen yang dibutuhkan menyatakan sanggup.
-4. **Kebutuhan Produksi per Tanggal** — filter tanggal lokal, bagian produksi (terisi otomatis sesuai grup pengguna), dan status; cetak PDF memuat total per produk dan rincian pesanan. Menu membuka form filter baru dan tidak menyimpan data.
-5. **Jadwal Pengiriman per Tanggal** — filter tanggal lokal dan status, daftar terurut berdasarkan jam layanan dengan narahubung dan nomor kontak penerima, serta cetak PDF. Menu membuka form filter baru dan tidak menyimpan data.
-6. **CRM & Peluang** — tahap Baru, Ditawarkan, Disepakati, Batal yang dipindahkan Kepala Marketing dengan mengklik statusbar, pengelompokan per tahap dan penanggung jawab, aktivitas pengingat otomatis, dan kelanjutan pesanan oleh Controller/Pengganti.
-7. **Master Data & Administrasi** — klien, produk/paket, ketentuan ongkos kirim, dan pengguna/hak akses.
-8. **Rekap Pencocokan POS CSA** — menyimpan hasil pencocokan manual Sesuai/Selisih. Tidak ada integrasi atau pemrosesan pembayaran.
+1. **Daftar Pesanan / Form Pesanan** — nomor unik, klien, item, kuantitas, jadwal, alamat, jarak, catatan, total dan ongkos kirim. Pencarian mendukung filter rentang Tanggal Layanan serta filter Belum Diverifikasi dan Perlu Perbaikan.
+2. **Detail & Riwayat Pesanan** — chatter, riwayat perubahan, riwayat kapasitas, progres produksi per bagian, status pemenuhan, dan catatan pengiriman.
+3. **Verifikasi Cake Shop** — Kepala Cake Shop mencatat hasil Sesuai atau Perlu Perbaikan beserta catatan melalui tombol pada form pesanan. Catatan wajib untuk Perlu Perbaikan, dan hasil itu diberitahukan kepada Controller dan Petugas Pengganti. Verifikasi tidak menahan konfirmasi kapasitas maupun produksi.
+4. **Konfirmasi Kapasitas dan Produksi** — Kepala Bakery dan Kepala Dapur Saji mencatat Sanggup/Tidak Sanggup beserta alasan. Status Kapasitas Dikonfirmasi hanya tercapai jika seluruh bagian yang dibutuhkan menyatakan sanggup. Setelah itu setiap bagian menekan **Tandai Produksi Bagian Selesai** untuk bagiannya sendiri; pesanan menjadi Diproduksi setelah semua bagian menandai.
+5. **Kebutuhan Produksi per Tanggal** — filter tanggal lokal, bagian produksi (terisi otomatis sesuai grup pengguna), dan status; daftar pesanan menampilkan progres produksi per bagian. Cetak PDF memuat total per produk dan rincian pesanan. Menu membuka form filter baru dan tidak menyimpan data.
+6. **Jadwal Pengiriman per Tanggal** — filter tanggal lokal dan status, daftar terurut berdasarkan jam layanan dengan narahubung dan nomor kontak penerima, serta cetak PDF. Menu membuka form filter baru dan tidak menyimpan data.
+7. **CRM & Peluang** — tahap Baru, Ditawarkan, Disepakati, Batal yang dipindahkan Kepala Marketing dengan mengklik statusbar, pengelompokan per tahap dan penanggung jawab, aktivitas pengingat otomatis, dan kelanjutan pesanan oleh Controller/Pengganti.
+8. **Master Data & Administrasi** — klien, produk/paket, ketentuan ongkos kirim, dan pengguna/hak akses.
+9. **Rekap Pencocokan POS CSA** — menyimpan hasil pencocokan manual Sesuai/Selisih. Tidak ada integrasi atau pemrosesan pembayaran.
 
 ## Instalasi
 
@@ -45,15 +46,15 @@ Grup Kepala Administrasi sudah mencakup hak bawaan Odoo **Administration: Access
 
 ## Matriks role
 
-- Kepala Controller: mengelola klien, membuat/mengubah/membatalkan pesanan, meminta konfirmasi ulang, serta melanjutkan peluang yang disepakati menjadi pesanan.
+- Kepala Controller: mengelola klien, membuat/mengubah/membatalkan/menyalin pesanan, meminta konfirmasi ulang, serta melanjutkan peluang yang disepakati menjadi pesanan.
 - Petugas Pengganti: penerimaan/perubahan/pembatalan/penyalinan pesanan dan kelanjutan peluang; data klien, produk, dan peluang hanya dapat dibaca. Tidak dapat mengelola akun atau data utama.
 - Kepala Administrasi: mengelola master data, tarif ongkir, akun/hak akses, penyesuaian ongkos kirim manual dengan alasan, dan pencocokan POS CSA.
-- Kepala Cake Shop: melihat rincian dan kapasitas pesanan.
-
-Narahubung, nomor kontak, email, dan alamat klien hanya terlihat oleh Kepala Controller, Petugas Pengganti, Kepala Administrasi, Kepala Marketing, dan Petugas Pengiriman (CR-01). Kepala Cake Shop, Bakery, dan Dapur Saji melihat nama klien dan alamat tujuan pesanan saja.
-- Kepala Bakery / Kepala Dapur Saji: mengonfirmasi kapasitas departemennya dan memperbarui status produksi.
+- Kepala Cake Shop: melihat rincian dan kapasitas pesanan serta mencatat verifikasi pesanan.
+- Kepala Bakery / Kepala Dapur Saji: mengonfirmasi kapasitas bagiannya dan menandai produksi bagiannya selesai.
 - Petugas Pengiriman: melihat jadwal, menandai Dikirim dan Selesai.
 - Kepala Marketing: mengelola peluang dan meninjau riwayat klien.
+
+Narahubung, nomor kontak, email, dan alamat klien hanya terlihat oleh Kepala Controller, Petugas Pengganti, Kepala Administrasi, Kepala Marketing, dan Petugas Pengiriman (CR-01). Kepala Cake Shop, Bakery, dan Dapur Saji melihat nama klien dan alamat tujuan pesanan saja.
 
 ## Konfigurasi awal
 
@@ -70,9 +71,10 @@ Narahubung, nomor kontak, email, dan alamat klien hanya terlihat oleh Kepala Con
 - Pengingat aktivitas untuk penerima yang memilih notifikasi *email* hanya terkirim jika server email keluar dan `mail.default.from` dikonfigurasi. Tanpa itu, gunakan notifikasi *Handle in Odoo* (Inbox) pada preferensi pengguna.
 - Pembayaran tetap diperiksa manual di POS CSA. Modul hanya menyimpan hasil pencocokan.
 - Nilai ongkos kirim manual hanya dapat diisi Kepala Administrasi beserta alasan penyesuaian.
-- Perubahan produk/jumlah/waktu setelah kapasitas dikonfirmasi mengembalikan pesanan ke Diterima dan meminta konfirmasi ulang.
+- Perubahan produk/jumlah/waktu setelah kapasitas dikonfirmasi mengembalikan pesanan ke Diterima, meminta konfirmasi ulang, dan mengosongkan tanda produksi per bagian. Perubahan produk/jumlah/waktu kapan pun juga mengembalikan verifikasi Cake Shop ke Belum Diperiksa.
 - Pesanan Selesai/Dibatalkan mengunci rincian, item, dan ongkir. Pencocokan pembayaran tetap dapat dicatat Kepala Administrasi.
-- Penyalinan membuat nomor, pencatat, waktu penerimaan, dan konfirmasi baru; riwayat, pencocokan, pengiriman, pembatalan, hubungan peluang, dan ongkir manual lama dibersihkan.
+- **Salin Pesanan** (Controller/Pengganti) membuka form pesanan baru yang belum tersimpan, berisi klien, alamat, jarak, catatan, serta produk dan jumlah dari pesanan asal dengan harga katalog yang berlaku. Produk yang sudah diarsipkan tidak ikut disalin. Tanggal layanan wajib diisi ulang. Nomor, konfirmasi kapasitas, dan pemberitahuan baru dibuat saat form disimpan; pesanan baru mencatat pesanan asalnya pada kolom **Disalin dari Pesanan**.
+- Pesanan yang dicatat dari formulir kertas saat sistem tidak tersedia diisi dengan **Nomor Formulir Sementara** dan **Formulir Disetujui Oleh** (wajib bila nomor diisi), lalu dijalankan melalui setiap status sesuai SOP. Nomor formulir tidak dapat dipakai ulang, dan perubahan penyetuju tercatat pada riwayat.
 
 ## Pengujian dan upgrade
 
@@ -83,9 +85,9 @@ docker compose up -d db
 docker compose run --rm --no-deps web odoo -d knr_test -i knr_order --test-enable --test-tags /knr_order --stop-after-init --without-demo=all
 ```
 
-Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. `tests/common.py` menyediakan satu akun uji per role (bukan superuser) beserta data master. `test_order.py` mencakup penomoran, status awal, prasyarat kapasitas, dan larangan mengubah status langsung; `test_review_fixes.py` mencakup akun tanpa email, perpindahan tahap peluang, keunikan nama produk, dan layar laporan yang tidak menyimpan data; `test_roles.py` memeriksa matriks role (QR-02) untuk setiap grup.
+Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. `tests/common.py` menyediakan satu akun uji per role (bukan superuser) beserta data master. `test_order.py` mencakup penomoran, status awal, prasyarat kapasitas, dan larangan mengubah status langsung; `test_review_fixes.py` mencakup akun tanpa email, perpindahan tahap peluang, keunikan nama produk, dan layar laporan yang tidak menyimpan data; `test_roles.py` memeriksa matriks role (QR-02) untuk setiap grup; `test_order_workflow.py` mencakup verifikasi Cake Shop, produksi per bagian, penyalinan pesanan, dan penyetuju formulir sementara.
 
-Pada database demo yang sudah ada, jalankan upgrade modul sesuai petunjuk instalasi, lalu tetapkan ulang akun pengganti ke grup **Petugas Pengganti** dan lepaskan grup **Kepala Controller**. Grup lama tetap menjadi Controller agar akses akun yang sudah ada tidak diubah otomatis. Grup **Pengguna Berwenang** dihapus saat upgrade; akun yang hanya memiliki grup itu perlu diberi grup KNR yang sesuai.
+Pada database demo yang sudah ada, jalankan upgrade modul sesuai petunjuk instalasi, lalu tetapkan ulang akun pengganti ke grup **Petugas Pengganti** dan lepaskan grup **Kepala Controller**. Grup lama tetap menjadi Controller agar akses akun yang sudah ada tidak diubah otomatis. Grup **Pengguna Berwenang** dihapus saat upgrade; akun yang hanya memiliki grup itu perlu diberi grup KNR yang sesuai. Upgrade ke 17.0.1.4.0 menandai produksi seluruh bagian sudah selesai untuk pesanan yang telah Diproduksi, Dikirim, atau Selesai; pesanan lama dimulai dengan verifikasi Cake Shop Belum Diperiksa.
 
 ### Penerima pemberitahuan
 
@@ -94,6 +96,7 @@ Pada database demo yang sudah ada, jalankan upgrade modul sesuai petunjuk instal
 | Pesanan baru, revisi, pembatalan | Cake Shop dan bagian produksi terkait |
 | Produk/bagian produksi berubah | Cake Shop, bagian produksi lama dan baru |
 | Kapasitas ditolak | Controller dan Petugas Pengganti |
+| Cake Shop mencatat Perlu Perbaikan | Controller dan Petugas Pengganti |
 | Alamat/waktu berubah setelah konfirmasi kapasitas | Penerima revisi serta Petugas Pengiriman |
 
 Marketing mengisi peluang dan tenggatnya; aktivitas tindak lanjut otomatis ditugaskan kepada Penanggung Jawab. Aktivitas dijadwalkan ulang jika tenggat berubah dan dihapus saat peluang Disepakati/Batal. Controller/Pengganti membuka menu CRM, memilih peluang Disepakati, lalu melengkapi produk dan jumlah pada form pesanan. Klien, kebutuhan, alamat, serta perkiraan waktu diteruskan. Hubungan pesanan tersimpan setelah form disimpan; membuka form lalu membatalkannya tidak membuat pesanan.

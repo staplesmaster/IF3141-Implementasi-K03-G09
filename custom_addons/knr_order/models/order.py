@@ -5,6 +5,7 @@ import pytz
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, AccessError, ValidationError
+from odoo.tools.misc import clean_context
 
 from .master import CLIENT_CONTACT_GROUPS
 
@@ -15,6 +16,16 @@ ORDER_STATES = [
     ("received", "Diterima"), ("capacity", "Kapasitas Dikonfirmasi"),
     ("produced", "Diproduksi"), ("sent", "Dikirim"), ("done", "Selesai"),
 ]
+DEPARTMENTS = [("bakery", "Bakery"), ("kitchen", "Dapur Saji")]
+DEPARTMENT_GROUPS = {"bakery": "knr_order.group_knr_bakery", "kitchen": "knr_order.group_knr_kitchen"}
+CAKE_CHECK_RESULTS = [("pending", "Belum Diperiksa"), ("ok", "Sesuai"), ("issue", "Perlu Perbaikan")]
+CAKE_CHECK_FIELDS = ("cake_check", "cake_check_note", "cake_checked_by", "cake_checked_at")
+# Events routed to the order desk (Controller and Pengganti) instead of Cake Shop and production.
+ORDER_DESK_EVENTS = ("rejected", "cake_issue")
+
+
+def _own_departments(user):
+    return {dept for dept, group in DEPARTMENT_GROUPS.items() if user.has_group(group)}
 
 
 def _service_date_domain(service_date, timezone):
@@ -49,6 +60,14 @@ class KnrOrder(models.Model):
     manual_shipping_reason = fields.Char(string="Alasan Penyesuaian Ongkir")
     special_notes = fields.Text(string="Catatan Khusus")
     temporary_form_no = fields.Char(string="Nomor Formulir Sementara", copy=False)
+    temporary_form_approver_id = fields.Many2one("res.users", string="Formulir Disetujui Oleh", copy=False, tracking=True, domain=[("share", "=", False)])
+    cake_check = fields.Selection(CAKE_CHECK_RESULTS, string="Verifikasi Cake Shop", default="pending", required=True, copy=False, tracking=True)
+    cake_check_note = fields.Text(string="Catatan Verifikasi", copy=False, tracking=True)
+    cake_checked_by = fields.Many2one("res.users", string="Diverifikasi Oleh", readonly=True, copy=False)
+    cake_checked_at = fields.Datetime(string="Waktu Verifikasi", readonly=True, copy=False)
+    copied_from_id = fields.Many2one("knr.order", string="Disalin dari Pesanan", readonly=True, copy=False)
+    production_progress = fields.Char(string="Progres Produksi", compute="_compute_production_progress")
+    can_mark_production = fields.Boolean(compute="_compute_production_progress")
     received_at = fields.Datetime(string="Waktu Penerimaan", default=fields.Datetime.now, readonly=True, copy=False)
     recorder_id = fields.Many2one("res.users", string="Pencatat", default=lambda self: self.env.user, readonly=True, copy=False)
     state = fields.Selection(ORDER_STATES + [("cancel", "Dibatalkan")], string="Status", default="received", required=True, tracking=True, copy=False)
@@ -71,6 +90,18 @@ class KnrOrder(models.Model):
         for order in self:
             order.reconciliation_state = order.reconciliation_ids[:1].result or "pending"
 
+    @api.depends("state", "capacity_ids.department", "capacity_ids.production_done")
+    @api.depends_context("uid")
+    def _compute_production_progress(self):
+        labels = dict(DEPARTMENTS)
+        own = _own_departments(self.env.user)
+        for order in self:
+            rows = order.capacity_ids
+            order.production_progress = ", ".join(
+                "%s: %s" % (labels[row.department], _("Selesai") if row.production_done else _("Belum")) for row in rows) or False
+            order.can_mark_production = order.state == "capacity" and any(
+                row.department in own and not row.production_done for row in rows)
+
     def _is_order_operator(self):
         return self.env.user.has_group("knr_order.group_knr_controller") or self.env.user.has_group("knr_order.group_knr_deputy")
 
@@ -78,11 +109,13 @@ class KnrOrder(models.Model):
     def create(self, vals_list):
         if not self._is_order_operator():
             raise AccessError(_("Hanya Controller atau Petugas Pengganti yang dapat mencatat pesanan."))
-        defaults = self.default_get(["opportunity_id", "client_id"])
+        # Readonly fields are not sent by the form, so values passed as default_* context
+        # (opportunity conversion, order copy) are applied here.
+        defaults = self.default_get(["opportunity_id", "client_id", "copied_from_id"])
         for vals in vals_list:
             for key, value in defaults.items():
                 vals.setdefault(key, value)
-            if vals.get("state", "received") != "received" or any(vals.get(key) for key in ("delivery_datetime", "completion_datetime", "capacity_ids", "history_ids", "reconciliation_ids", "cancellation_reason")):
+            if vals.get("state", "received") != "received" or vals.get("cake_check", "pending") != "pending" or any(vals.get(key) for key in ("delivery_datetime", "completion_datetime", "capacity_ids", "history_ids", "reconciliation_ids", "cancellation_reason", "cake_check_note", "cake_checked_by", "cake_checked_at")):
                 raise UserError(_("Pesanan baru harus dimulai dari Diterima tanpa data operasional lama."))
             if vals.get("reconciliation_state", "pending") != "pending":
                 raise UserError(_("Pesanan baru belum dicocokkan."))
@@ -157,12 +190,18 @@ class KnrOrder(models.Model):
                 if duplicate:
                     raise ValidationError(_("Nomor formulir sementara sudah pernah digunakan."))
 
+    @api.constrains("temporary_form_no", "temporary_form_approver_id")
+    def _check_temporary_form_approver(self):
+        for order in self:
+            if order.temporary_form_no and not order.temporary_form_approver_id:
+                raise ValidationError(_("Pesanan dari formulir sementara wajib mencantumkan penyetuju formulir."))
+
     def write(self, vals):
-        protected = {"state", "reconciliation_state", "reconciliation_ids", "capacity_ids", "history_ids", "received_at", "recorder_id", "delivery_datetime", "completion_datetime", "opportunity_id", "name", "subtotal", "shipping_fee", "shipping_basis", "total"}
+        protected = {"state", "reconciliation_state", "reconciliation_ids", "capacity_ids", "history_ids", "received_at", "recorder_id", "delivery_datetime", "completion_datetime", "opportunity_id", "copied_from_id", "name", "subtotal", "shipping_fee", "shipping_basis", "total", *CAKE_CHECK_FIELDS}
         if protected.intersection(vals):
             raise UserError(_("Data proses hanya dapat diubah melalui tindakan yang sesuai."))
         shipping_fields = {"manual_shipping", "manual_shipping_amount", "manual_shipping_reason"}
-        tracked = {"client_id", "line_ids", "service_datetime", "delivery_address", "distance_km", "special_notes", "temporary_form_no", "currency_id"}
+        tracked = {"client_id", "line_ids", "service_datetime", "delivery_address", "distance_km", "special_notes", "temporary_form_no", "temporary_form_approver_id", "currency_id"}
         business_fields = tracked | shipping_fields | {"change_reason", "cancellation_reason"}
         if business_fields.intersection(vals) and any(order.state in ("done", "cancel") for order in self):
             raise UserError(_("Pesanan selesai atau dibatalkan tidak dapat diubah."))
@@ -191,6 +230,8 @@ class KnrOrder(models.Model):
                     if old_state in ("capacity", "produced", "sent"):
                         order._set_state("received", {"delivery_datetime": False, "completion_datetime": False})
                     order._sync_capacity_rows(reset=True)
+                    if order.cake_check != "pending":
+                        super(KnrOrder, order).write(dict.fromkeys(CAKE_CHECK_FIELDS, False) | {"cake_check": "pending"})
                 delivery_changed = old_state in ("capacity", "produced", "sent") and bool({"delivery_address", "service_datetime"}.intersection(vals))
                 order._notify_event("changed", _("Rincian pesanan diperbarui: %s\nNilai lama: %s\nNilai baru: %s") % (reason, old_values, new_values), delivery_changed=delivery_changed, departments=old_departments | set(order.line_ids.mapped("department")))
             return True
@@ -209,8 +250,8 @@ class KnrOrder(models.Model):
 
     def _notify_event(self, event, summary, delivery_changed=False, departments=None):
         self.ensure_one()
-        groups = ["controller", "deputy"] if event == "rejected" else ["cake"]
-        if event != "rejected":
+        groups = ["controller", "deputy"] if event in ORDER_DESK_EVENTS else ["cake"]
+        if event not in ORDER_DESK_EVENTS:
             groups += sorted(departments if departments is not None else set(self.line_ids.mapped("department")))
         if delivery_changed:
             groups.append("delivery")
@@ -264,14 +305,59 @@ class KnrOrder(models.Model):
             order._notify_event("changed", _("Konfirmasi kapasitas diminta ulang oleh %s.") % self.env.user.name)
 
     def action_start_production(self):
+        """Mark the acting user's department part as produced (Q-05).
+
+        The order becomes Diproduksi once every department on it has marked its part.
+        """
+        own = _own_departments(self.env.user)
+        if not own:
+            raise AccessError(_("Hanya bagian produksi yang dapat memperbarui status produksi."))
+        labels = dict(DEPARTMENTS)
         for order in self:
-            if not self.env.user.has_group("knr_order.group_knr_bakery") and not self.env.user.has_group("knr_order.group_knr_kitchen"):
-                raise AccessError(_("Hanya bagian produksi yang dapat memperbarui status produksi."))
-            if not any((c.department == "bakery" and self.env.user.has_group("knr_order.group_knr_bakery")) or (c.department == "kitchen" and self.env.user.has_group("knr_order.group_knr_kitchen")) for c in order.capacity_ids):
+            rows = order.capacity_ids.filtered(lambda c: c.department in own)
+            if not rows:
                 raise AccessError(_("Pesanan ini bukan tanggung jawab bagian produksi Anda."))
-            if order.state != "capacity" or not order.capacity_ids or any(c.decision != "yes" for c in order.capacity_ids):
+            if order.state != "capacity" or any(c.decision != "yes" for c in order.capacity_ids):
                 raise UserError(_("Pesanan belum memiliki konfirmasi kapasitas lengkap."))
-            order._set_state("produced")
+            pending = rows.filtered(lambda c: not c.production_done)
+            if not pending:
+                raise UserError(_("Bagian Anda sudah menandai produksi selesai untuk pesanan ini."))
+            pending._mark_produced()
+            order._knr_post(_("%s menandai produksi bagiannya selesai untuk pesanan %s.") % (
+                ", ".join(labels[dept] for dept in pending.mapped("department")), order.name))
+            if all(c.production_done for c in order.capacity_ids):
+                order._set_state("produced")
+
+    def _check_cake_verifier(self):
+        if not self.env.user.has_group("knr_order.group_knr_cake"):
+            raise AccessError(_("Hanya Kepala Cake Shop yang dapat mencatat verifikasi pesanan."))
+        if any(order.state in ("done", "cancel") for order in self):
+            raise UserError(_("Pesanan selesai atau dibatalkan tidak dapat diverifikasi."))
+
+    def _record_cake_check(self, result, note):
+        self._check_cake_verifier()
+        for order in self:
+            # Cake Shop reads orders only; the result is written the way _set_state writes state.
+            super(KnrOrder, order.sudo()).write({
+                "cake_check": result, "cake_check_note": (note or "").strip() or False,
+                "cake_checked_by": self.env.uid, "cake_checked_at": fields.Datetime.now(),
+            })
+
+    def action_cake_ok(self, note=False):
+        """Q-01: Kepala Cake Shop records that the order details are correct."""
+        self._record_cake_check("ok", note)
+
+    def action_cake_issue(self, note=False):
+        """Q-01: Kepala Cake Shop records a problem; Controller and Pengganti are notified.
+
+        The result is informative only: capacity confirmation and production go ahead.
+        """
+        self._check_cake_verifier()
+        if not (note or "").strip():
+            raise UserError(_("Catatan verifikasi wajib diisi untuk hasil Perlu Perbaikan."))
+        self._record_cake_check("issue", note)
+        for order in self:
+            order._notify_event("cake_issue", _("Kepala Cake Shop mencatat Perlu Perbaikan: %s") % note.strip())
 
     def action_mark_sent(self):
         if not self.env.user.has_group("knr_order.group_knr_delivery"):
@@ -315,12 +401,26 @@ class KnrOrder(models.Model):
         self.ensure_one()
         if not self._is_order_operator():
             raise AccessError(_("Hanya Controller atau Petugas Pengganti yang dapat menyalin pesanan."))
-        new_order = self.copy()
-        return {"type": "ir.actions.act_window", "res_model": "knr.order", "view_mode": "form", "res_id": new_order.id}
+        # Q-02: open an unsaved new-order form; nothing is numbered or notified until it is saved.
+        lines = [(0, 0, {"product_id": line.product_id.id, "quantity": line.quantity, "unit_price": line.product_id.price})
+                 for line in self.line_ids if line.product_id.active]
+        if not lines:
+            raise UserError(_("Semua produk pada pesanan ini sudah tidak aktif, sehingga pesanan tidak dapat disalin."))
+        action = self.env["ir.actions.actions"]._for_xml_id("knr_order.action_knr_order_new")
+        action["name"] = _("Salinan %s") % self.name
+        action["context"] = {
+            "default_client_id": self.client_id.id,
+            "default_delivery_address": self.delivery_address,
+            "default_distance_km": self.distance_km,
+            "default_special_notes": self.special_notes,
+            "default_line_ids": lines,
+            "default_copied_from_id": self.id,
+        }
+        return action
 
     def copy(self, default=None):
         values = dict(default or {})
-        values.update(state="received", name="New", opportunity_id=False, temporary_form_no=False,
+        values.update(state="received", name="New", opportunity_id=False, temporary_form_no=False, copied_from_id=self.id,
                       cancellation_reason=False, delivery_datetime=False, completion_datetime=False,
                       capacity_ids=[], history_ids=[], reconciliation_ids=[], reconciliation_state="pending",
                       manual_shipping=False, manual_shipping_amount=0, manual_shipping_reason=False, change_reason=False)
@@ -343,12 +443,12 @@ class KnrOrderLine(models.Model):
     _description = "Baris Pesanan"
 
     order_id = fields.Many2one("knr.order", required=True, ondelete="cascade")
-    product_id = fields.Many2one("knr.product", required=True, domain=[("active", "=", True)])
+    product_id = fields.Many2one("knr.product", string="Produk", required=True, domain=[("active", "=", True)])
     description = fields.Text(related="product_id.description", readonly=True)
-    quantity = fields.Float(required=True, default=1)
-    unit_price = fields.Monetary(required=True)
+    quantity = fields.Float(string="Jumlah", required=True, default=1)
+    unit_price = fields.Monetary(string="Harga Satuan", required=True)
     subtotal = fields.Monetary(compute="_compute_subtotal", store=True)
-    department = fields.Selection(related="product_id.department", store=True)
+    department = fields.Selection(related="product_id.department", string="Bagian Produksi", store=True)
     currency_id = fields.Many2one(related="order_id.currency_id", store=True)
 
     @api.model_create_multi
@@ -395,11 +495,14 @@ class KnrCapacity(models.Model):
 
     order_id = fields.Many2one("knr.order", required=True, ondelete="cascade")
     order_state = fields.Selection(related="order_id.state")
-    department = fields.Selection([("bakery", "Bakery"), ("kitchen", "Dapur Saji")], required=True, tracking=True)
-    decision = fields.Selection([("pending", "Menunggu"), ("yes", "Sanggup"), ("no", "Tidak Sanggup")], default="pending", required=True, tracking=True)
+    department = fields.Selection(DEPARTMENTS, string="Bagian Produksi", required=True, tracking=True)
+    decision = fields.Selection([("pending", "Menunggu"), ("yes", "Sanggup"), ("no", "Tidak Sanggup")], string="Keputusan", default="pending", required=True, tracking=True)
     reason = fields.Text(string="Alasan jika tidak sanggup")
-    confirmed_by = fields.Many2one("res.users", readonly=True)
-    confirmed_at = fields.Datetime(readonly=True)
+    confirmed_by = fields.Many2one("res.users", string="Dikonfirmasi Oleh", readonly=True)
+    confirmed_at = fields.Datetime(string="Waktu Konfirmasi", readonly=True)
+    production_done = fields.Boolean(string="Produksi Bagian Selesai", readonly=True)
+    produced_by = fields.Many2one("res.users", string="Ditandai Oleh", readonly=True)
+    produced_at = fields.Datetime(string="Waktu Produksi Selesai", readonly=True)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -408,15 +511,19 @@ class KnrCapacity(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        protected = {"decision", "confirmed_by", "confirmed_at", "order_id", "department"}
+        protected = {"decision", "confirmed_by", "confirmed_at", "order_id", "department", "production_done", "produced_by", "produced_at"}
         if protected.intersection(vals):
-            raise UserError(_("Keputusan kapasitas hanya dapat diubah melalui tombol Sanggup/Tidak Sanggup."))
+            raise UserError(_("Keputusan kapasitas dan produksi hanya dapat diubah melalui tombol yang tersedia."))
         if "reason" in vals:
             self._check_department_access()
         return super().write(vals)
 
     def _reset_decision(self):
-        super(KnrCapacity, self).write({"decision": "pending", "reason": False, "confirmed_by": False, "confirmed_at": False})
+        super(KnrCapacity, self).write({"decision": "pending", "reason": False, "confirmed_by": False, "confirmed_at": False,
+                                        "production_done": False, "produced_by": False, "produced_at": False})
+
+    def _mark_produced(self):
+        super(KnrCapacity, self).write({"production_done": True, "produced_by": self.env.uid, "produced_at": fields.Datetime.now()})
 
     def action_confirm_yes(self):
         self._check_department_access()
@@ -453,6 +560,25 @@ class KnrOrderHistory(models.Model):
     new_summary = fields.Text()
     changed_by = fields.Many2one("res.users", default=lambda self: self.env.user, readonly=True)
     changed_at = fields.Datetime(default=fields.Datetime.now, readonly=True)
+
+
+class KnrCakeCheck(models.TransientModel):
+    """Dialog in which Kepala Cake Shop enters the verification result and note."""
+    _name = "knr.cake.check"
+    _description = "Verifikasi Cake Shop"
+
+    order_id = fields.Many2one("knr.order", string="Pesanan", required=True, ondelete="cascade")
+    result = fields.Selection(CAKE_CHECK_RESULTS[1:], string="Hasil Verifikasi", required=True, default="ok")
+    note = fields.Text(string="Catatan Verifikasi")
+
+    def action_confirm(self):
+        self.ensure_one()
+        order = self.order_id.with_context(clean_context(self.env.context))
+        if self.result == "issue":
+            order.action_cake_issue(self.note)
+        else:
+            order.action_cake_ok(self.note)
+        return {"type": "ir.actions.act_window_close"}
 
 
 class KnrProductionReport(models.TransientModel):

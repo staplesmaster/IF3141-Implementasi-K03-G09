@@ -56,3 +56,4 @@ access_knr_line_deputy,knr.order.line deputy,model_knr_order_line,group_knr_depu
 access_knr_capacity_deputy,knr.capacity deputy,model_knr_capacity,group_knr_deputy,1,0,0,0
 access_knr_history_deputy,knr.history deputy,model_knr_order_history,group_knr_deputy,1,0,0,0
 access_knr_opportunity_deputy,knr.opportunity deputy,model_knr_opportunity,group_knr_deputy,1,0,0,0
+access_knr_cake_check_cake,knr.cake.check cake,model_knr_cake_check,group_knr_cake,1,1,1,0

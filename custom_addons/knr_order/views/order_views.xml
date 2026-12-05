@@ -2,6 +2,35 @@
 <odoo>
 
     <!-- ===================================================== -->
+    <!-- DIALOG: VERIFIKASI CAKE SHOP                          -->
+    <!-- ===================================================== -->
+    <record id="view_knr_cake_check_form" model="ir.ui.view">
+        <field name="name">knr.cake.check.form</field>
+        <field name="model">knr.cake.check</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="order_id" readonly="1" force_save="1"/>
+                    <field name="result" widget="radio"/>
+                    <field name="note" required="result == 'issue'" placeholder="Temuan pada rincian atau jadwal pesanan"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Simpan Verifikasi" class="btn-primary"/>
+                    <button string="Batal" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_knr_cake_check" model="ir.actions.act_window">
+        <field name="name">Verifikasi Cake Shop</field>
+        <field name="res_model">knr.cake.check</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+
+    <!-- ===================================================== -->
     <!-- TREE VIEW: DAFTAR PESANAN                             -->
     <!-- ===================================================== -->
     <record id="view_knr_order_tree" model="ir.ui.view">
@@ -17,6 +46,13 @@
                 <field name="service_datetime"/>
                 <field name="total"/>
                 <field name="state" widget="badge"/>
+                <field
+                    name="cake_check"
+                    widget="badge"
+                    optional="show"
+                    decoration-success="cake_check == 'ok'"
+                    decoration-warning="cake_check == 'issue'"
+                />
                 <field name="recorder_id"/>
             </tree>
         </field>
@@ -42,13 +78,32 @@
                         invisible="state != 'received'"
                     />
 
+                    <field name="can_mark_production" invisible="1"/>
                     <button
                         name="action_start_production"
                         type="object"
-                        string="Mulai Produksi"
+                        string="Tandai Produksi Bagian Selesai"
                         class="btn-primary"
                         groups="knr_order.group_knr_bakery,knr_order.group_knr_kitchen"
-                        invisible="state != 'capacity'"
+                        invisible="not can_mark_production"
+                    />
+
+                    <button
+                        name="%(knr_order.action_knr_cake_check)d"
+                        type="action"
+                        string="Verifikasi Sesuai"
+                        groups="knr_order.group_knr_cake"
+                        context="{'default_order_id': id, 'default_result': 'ok'}"
+                        invisible="state in ('done', 'cancel') or cake_check == 'ok'"
+                    />
+
+                    <button
+                        name="%(knr_order.action_knr_cake_check)d"
+                        type="action"
+                        string="Perlu Perbaikan"
+                        groups="knr_order.group_knr_cake"
+                        context="{'default_order_id': id, 'default_result': 'issue'}"
+                        invisible="state in ('done', 'cancel')"
                     />
 
                     <button
@@ -130,7 +185,28 @@
                                 readonly="state in ('done', 'cancel')"
                             />
                             <field name="temporary_form_no" readonly="state in ('done', 'cancel')"/>
+                            <field
+                                name="temporary_form_approver_id"
+                                readonly="state in ('done', 'cancel')"
+                                required="temporary_form_no"
+                                invisible="not temporary_form_no"
+                                options="{'no_create': True}"
+                            />
+                            <field name="copied_from_id" invisible="not copied_from_id"/>
                             <field name="opportunity_id" groups="knr_order.group_knr_controller,knr_order.group_knr_deputy,knr_order.group_knr_deputy,knr_order.group_knr_marketing"/>
+                        </group>
+                    </group>
+
+
+                    <!-- VERIFIKASI CAKE SHOP (tidak menahan konfirmasi kapasitas) -->
+                    <group string="Verifikasi Cake Shop">
+                        <group>
+                            <field name="cake_check" widget="badge" decoration-success="cake_check == 'ok'" decoration-warning="cake_check == 'issue'"/>
+                            <field name="cake_check_note" invisible="not cake_check_note"/>
+                        </group>
+                        <group>
+                            <field name="cake_checked_by" invisible="cake_check == 'pending'"/>
+                            <field name="cake_checked_at" invisible="cake_check == 'pending'"/>
                         </group>
                     </group>
 
@@ -222,6 +298,9 @@
                                     <field name="reason"/>
                                     <field name="confirmed_by"/>
                                     <field name="confirmed_at"/>
+                                    <field name="production_done"/>
+                                    <field name="produced_by"/>
+                                    <field name="produced_at"/>
                                 </tree>
                             </field>
                         </page>
@@ -322,6 +401,21 @@
                     name="cancel"
                     string="Dibatalkan"
                     domain="[('state', '=', 'cancel')]"
+                />
+
+                <separator/>
+
+                <!-- FILTER VERIFIKASI CAKE SHOP -->
+                <filter
+                    name="cake_unchecked"
+                    string="Belum Diverifikasi"
+                    domain="[('cake_check', '=', 'pending'), ('state', 'not in', ['done', 'cancel'])]"
+                />
+
+                <filter
+                    name="cake_issue"
+                    string="Perlu Perbaikan"
+                    domain="[('cake_check', '=', 'issue'), ('state', 'not in', ['done', 'cancel'])]"
                 />
 
                 <!-- GROUP BY -->
