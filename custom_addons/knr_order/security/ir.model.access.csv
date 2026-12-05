@@ -45,16 +45,10 @@ access_knr_line_marketing,knr.order.line marketing,model_knr_order_line,group_kn
 access_knr_capacity_marketing,knr.capacity marketing,model_knr_capacity,group_knr_marketing,1,0,0,0
 access_knr_capacity_admin,knr.capacity admin,model_knr_capacity,group_knr_admin,1,0,0,0
 access_knr_history_marketing,knr.history marketing,model_knr_order_history,group_knr_marketing,1,0,0,0
-access_knr_history_authorized,knr.history authorized,model_knr_order_history,group_knr_authorized,1,0,0,0
-access_knr_order_authorized,knr.order authorized,model_knr_order,group_knr_authorized,1,1,0,0
-access_knr_line_authorized,knr.order.line authorized,model_knr_order_line,group_knr_authorized,1,0,0,0
 access_knr_capacity_delivery,knr.capacity delivery,model_knr_capacity,group_knr_delivery,1,0,0,0
 access_knr_product_delivery,knr.product delivery,model_knr_product,group_knr_delivery,1,0,0,0
 access_knr_product_marketing,knr.product marketing,model_knr_product,group_knr_marketing,1,0,0,0
-access_knr_product_authorized,knr.product authorized,model_knr_product,group_knr_authorized,1,0,0,0
-access_knr_client_authorized,knr.client authorized,model_knr_client,group_knr_authorized,1,0,0,0
 access_knr_shipping_controller_read,knr.shipping controller read,model_knr_shipping_config,group_knr_controller,1,0,0,0
-access_knr_shipping_authorized_read,knr.shipping authorized read,model_knr_shipping_config,group_knr_authorized,1,0,0,0
 access_knr_client_deputy,knr.client deputy,model_knr_client,group_knr_deputy,1,0,0,0
 access_knr_product_deputy,knr.product deputy,model_knr_product,group_knr_deputy,1,0,0,0
 access_knr_order_deputy,knr.order deputy,model_knr_order,group_knr_deputy,1,1,1,0

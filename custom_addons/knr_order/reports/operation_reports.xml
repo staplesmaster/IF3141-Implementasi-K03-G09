@@ -34,8 +34,8 @@
                 <h2>Jadwal Pengiriman</h2>
                 <p>Tanggal layanan: <span t-field="o.service_date"/></p>
                 <p>Status: <span t-esc="dict(o._fields['state'].selection).get(o.state, 'Semua kecuali dibatalkan')"/></p>
-                <table class="table table-sm"><thead><tr><th>Jam Layanan</th><th>Pesanan</th><th>Klien</th><th>Alamat</th><th>Status</th><th>Catatan</th></tr></thead>
-                    <tbody><tr t-foreach="o.order_ids" t-as="order"><td><span t-field="order.service_datetime"/></td><td><span t-field="order.name"/></td><td><span t-field="order.client_id.name"/></td><td><span t-field="order.delivery_address"/></td><td><span t-field="order.state"/></td><td><span t-field="order.special_notes"/></td></tr></tbody>
+                <table class="table table-sm"><thead><tr><th>Jam Layanan</th><th>Pesanan</th><th>Klien</th><th>Narahubung</th><th>Kontak</th><th>Alamat</th><th>Status</th><th>Catatan</th></tr></thead>
+                    <tbody><tr t-foreach="o.order_ids" t-as="order"><td><span t-field="order.service_datetime"/></td><td><span t-field="order.name"/></td><td><span t-field="order.client_id.name"/></td><td><span t-field="order.client_id.contact_name"/></td><td><span t-field="order.client_id.phone"/></td><td><span t-field="order.delivery_address"/></td><td><span t-field="order.state"/></td><td><span t-field="order.special_notes"/></td></tr></tbody>
                 </table>
             </div>
         </t></t></t>

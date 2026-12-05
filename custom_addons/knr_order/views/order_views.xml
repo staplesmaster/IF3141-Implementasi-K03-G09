@@ -168,19 +168,19 @@
                                 <field
                                     name="manual_shipping"
                                     readonly="state in ('done', 'cancel')"
-                                    groups="knr_order.group_knr_admin,knr_order.group_knr_authorized"
+                                    groups="knr_order.group_knr_admin"
                                 />
 
                                 <field
                                     name="manual_shipping_amount"
                                     readonly="state in ('done', 'cancel')"
-                                    groups="knr_order.group_knr_admin,knr_order.group_knr_authorized"
+                                    groups="knr_order.group_knr_admin"
                                 />
 
                                 <field
                                     name="manual_shipping_reason"
                                     readonly="state in ('done', 'cancel')"
-                                    groups="knr_order.group_knr_admin,knr_order.group_knr_authorized"
+                                    groups="knr_order.group_knr_admin"
                                 />
 
                                 <field name="shipping_fee" readonly="1"/>
@@ -192,7 +192,7 @@
                                 invisible="state in ('done', 'cancel')"
                                 type="object"
                                 string="Catat Penyesuaian Manual"
-                                groups="knr_order.group_knr_admin,knr_order.group_knr_authorized"
+                                groups="knr_order.group_knr_admin"
                             />
                         </page>
 

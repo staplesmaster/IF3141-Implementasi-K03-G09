@@ -6,6 +6,8 @@ import pytz
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, AccessError, ValidationError
 
+from .master import CLIENT_CONTACT_GROUPS
+
 
 # Only parent order operations may mutate items; an RPC context cannot forge this token.
 _LINE_EDIT_TOKEN = object()
@@ -36,6 +38,8 @@ class KnrOrder(models.Model):
     line_ids = fields.One2many("knr.order.line", "order_id", string="Produk Pesanan", copy=True)
     service_datetime = fields.Datetime(string="Tanggal dan Jam Layanan", required=True, tracking=True)
     delivery_address = fields.Text(string="Alamat Tujuan", required=True)
+    client_contact_name = fields.Char(related="client_id.contact_name", string="Narahubung Penerima", groups=CLIENT_CONTACT_GROUPS)
+    client_phone = fields.Char(related="client_id.phone", string="Kontak Penerima", groups=CLIENT_CONTACT_GROUPS)
     distance_km = fields.Float(string="Jarak Pengiriman (km)", required=True, default=0)
     shipping_fee = fields.Monetary(string="Ongkos Kirim", compute="_compute_amounts", store=True, tracking=True)
     shipping_basis = fields.Char(string="Dasar Ongkos Kirim", compute="_compute_amounts", store=True)
@@ -47,7 +51,7 @@ class KnrOrder(models.Model):
     temporary_form_no = fields.Char(string="Nomor Formulir Sementara", copy=False)
     received_at = fields.Datetime(string="Waktu Penerimaan", default=fields.Datetime.now, readonly=True, copy=False)
     recorder_id = fields.Many2one("res.users", string="Pencatat", default=lambda self: self.env.user, readonly=True, copy=False)
-    state = fields.Selection(ORDER_STATES + [("cancel", "Dibatalkan")], default="received", required=True, tracking=True, copy=False)
+    state = fields.Selection(ORDER_STATES + [("cancel", "Dibatalkan")], string="Status", default="received", required=True, tracking=True, copy=False)
     subtotal = fields.Monetary(compute="_compute_amounts", store=True)
     total = fields.Monetary(compute="_compute_amounts", store=True)
     currency_id = fields.Many2one("res.currency", default=lambda self: self.env.company.currency_id)
@@ -82,9 +86,9 @@ class KnrOrder(models.Model):
                 raise UserError(_("Pesanan baru harus dimulai dari Diterima tanpa data operasional lama."))
             if vals.get("reconciliation_state", "pending") != "pending":
                 raise UserError(_("Pesanan baru belum dicocokkan."))
-            if any(key in vals for key in ("manual_shipping", "manual_shipping_amount", "manual_shipping_reason")) and not (self.env.user.has_group("knr_order.group_knr_admin") or self.env.user.has_group("knr_order.group_knr_authorized")):
+            if any(key in vals for key in ("manual_shipping", "manual_shipping_amount", "manual_shipping_reason")) and not self.env.user.has_group("knr_order.group_knr_admin"):
                 if vals.get("manual_shipping") or vals.get("manual_shipping_amount") or vals.get("manual_shipping_reason"):
-                    raise AccessError(_("Anda tidak berwenang menyesuaikan ongkos kirim."))
+                    raise AccessError(_("Penyesuaian ongkos kirim hanya dapat dilakukan Kepala Administrasi."))
             if vals.get("opportunity_id"):
                 opportunity = self.env["knr.opportunity"].browse(vals["opportunity_id"])
                 if opportunity.stage != "agreed" or opportunity.client_id.id != vals.get("client_id"):
@@ -122,7 +126,7 @@ class KnrOrder(models.Model):
             order.subtotal = sum(order.line_ids.mapped("subtotal"))
             if order.manual_shipping:
                 fee = order.manual_shipping_amount
-                basis = "Penyesuaian manual oleh pengguna berwenang"
+                basis = "Penyesuaian manual oleh Kepala Administrasi"
             elif order.client_id.partnership == "partner":
                 fee, basis = 0, "Gratis - klien mitra"
             elif config and order.distance_km <= config.free_distance_km:
@@ -162,8 +166,8 @@ class KnrOrder(models.Model):
         business_fields = tracked | shipping_fields | {"change_reason", "cancellation_reason"}
         if business_fields.intersection(vals) and any(order.state in ("done", "cancel") for order in self):
             raise UserError(_("Pesanan selesai atau dibatalkan tidak dapat diubah."))
-        if shipping_fields.intersection(vals) and not (self.env.user.has_group("knr_order.group_knr_admin") or self.env.user.has_group("knr_order.group_knr_authorized")):
-            raise AccessError(_("Anda tidak berwenang menyesuaikan ongkos kirim."))
+        if shipping_fields.intersection(vals) and not self.env.user.has_group("knr_order.group_knr_admin"):
+            raise AccessError(_("Penyesuaian ongkos kirim hanya dapat dilakukan Kepala Administrasi."))
         if (tracked | {"change_reason", "cancellation_reason"}).intersection(vals) and not self._is_order_operator():
             raise AccessError(_("Hanya Controller atau Petugas Pengganti yang dapat mengubah rincian pesanan."))
         if (tracked | shipping_fields).intersection(vals):
@@ -323,8 +327,8 @@ class KnrOrder(models.Model):
         return super().copy(values)
 
     def action_set_manual_shipping(self):
-        if not (self.env.user.has_group("knr_order.group_knr_admin") or self.env.user.has_group("knr_order.group_knr_authorized")):
-            raise AccessError(_("Penyesuaian ongkos kirim hanya untuk pengguna berwenang."))
+        if not self.env.user.has_group("knr_order.group_knr_admin"):
+            raise AccessError(_("Penyesuaian ongkos kirim hanya dapat dilakukan Kepala Administrasi."))
         for order in self:
             if order.state in ("done", "cancel"):
                 raise UserError(_("Pesanan selesai atau dibatalkan tidak dapat diubah."))

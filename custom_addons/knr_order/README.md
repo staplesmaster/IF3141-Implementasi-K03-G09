@@ -8,7 +8,7 @@ Addon Odoo 17 untuk mendukung proses PB-04 Pemesanan dan Pengiriman Catering/Sna
 2. **Detail & Riwayat Pesanan** — chatter, riwayat perubahan, riwayat kapasitas, status pemenuhan, dan catatan pengiriman.
 3. **Konfirmasi Kapasitas** — Kepala Bakery dan Kepala Dapur Saji mencatat Sanggup/Tidak Sanggup beserta alasan. Status Kapasitas Dikonfirmasi hanya tercapai jika seluruh departemen yang dibutuhkan menyatakan sanggup.
 4. **Kebutuhan Produksi per Tanggal** — filter tanggal lokal, bagian produksi (terisi otomatis sesuai grup pengguna), dan status; cetak PDF memuat total per produk dan rincian pesanan. Menu membuka form filter baru dan tidak menyimpan data.
-5. **Jadwal Pengiriman per Tanggal** — filter tanggal lokal dan status, daftar terurut berdasarkan jam layanan, serta cetak PDF. Menu membuka form filter baru dan tidak menyimpan data.
+5. **Jadwal Pengiriman per Tanggal** — filter tanggal lokal dan status, daftar terurut berdasarkan jam layanan dengan narahubung dan nomor kontak penerima, serta cetak PDF. Menu membuka form filter baru dan tidak menyimpan data.
 6. **CRM & Peluang** — tahap Baru, Ditawarkan, Disepakati, Batal yang dipindahkan Kepala Marketing dengan mengklik statusbar, pengelompokan per tahap dan penanggung jawab, aktivitas pengingat otomatis, dan kelanjutan pesanan oleh Controller/Pengganti.
 7. **Master Data & Administrasi** — klien, produk/paket, ketentuan ongkos kirim, dan pengguna/hak akses.
 8. **Rekap Pencocokan POS CSA** — menyimpan hasil pencocokan manual Sesuai/Selisih. Tidak ada integrasi atau pemrosesan pembayaran.
@@ -39,7 +39,7 @@ Akun dibuat satu per satu melalui Odoo setelah modul KNR terpasang:
 3. Pada tab **Access Rights**, pilih grup di kategori **Kedai Nyonya Rumah** sesuai matriks role di bawah. Controller dan Petugas Pengganti mempunyai grup terpisah. Pengganti tidak diberi grup Controller agar tidak memperoleh akses ubah data klien.
 4. Simpan, lalu gunakan **Action → Change Password** untuk menetapkan password. Ulangi untuk akun berikutnya.
 
-Jika akun Kepala Administrasi juga bertugas mengelola pengguna, berikan hak **Administration → Access Rights** bawaan Odoo melalui akun `admin`.
+Grup Kepala Administrasi sudah mencakup hak bawaan Odoo **Administration: Access Rights**, **Contact Creation**, dan **Export**, sehingga setiap akun cukup diberi satu grup KNR. Akibatnya Kepala Administrasi dapat memberi dirinya grup apa pun; persetujuan Direktur Operasional (OW-04) tetap dijalankan melalui prosedur.
 
 `.env` hanya mengatur koneksi PostgreSQL, nama database, dan port. Akun, password, dan data operasional diisi manual melalui Odoo.
 
@@ -47,12 +47,13 @@ Jika akun Kepala Administrasi juga bertugas mengelola pengguna, berikan hak **Ad
 
 - Kepala Controller: mengelola klien, membuat/mengubah/membatalkan pesanan, meminta konfirmasi ulang, serta melanjutkan peluang yang disepakati menjadi pesanan.
 - Petugas Pengganti: penerimaan/perubahan/pembatalan/penyalinan pesanan dan kelanjutan peluang; data klien, produk, dan peluang hanya dapat dibaca. Tidak dapat mengelola akun atau data utama.
-- Kepala Administrasi: mengelola master data, tarif ongkir, akun/hak akses, dan pencocokan POS CSA.
+- Kepala Administrasi: mengelola master data, tarif ongkir, akun/hak akses, penyesuaian ongkos kirim manual dengan alasan, dan pencocokan POS CSA.
 - Kepala Cake Shop: melihat rincian dan kapasitas pesanan.
+
+Narahubung, nomor kontak, email, dan alamat klien hanya terlihat oleh Kepala Controller, Petugas Pengganti, Kepala Administrasi, Kepala Marketing, dan Petugas Pengiriman (CR-01). Kepala Cake Shop, Bakery, dan Dapur Saji melihat nama klien dan alamat tujuan pesanan saja.
 - Kepala Bakery / Kepala Dapur Saji: mengonfirmasi kapasitas departemennya dan memperbarui status produksi.
 - Petugas Pengiriman: melihat jadwal, menandai Dikirim dan Selesai.
 - Kepala Marketing: mengelola peluang dan meninjau riwayat klien.
-- Pengguna Berwenang: dapat melakukan penyesuaian ongkos kirim manual dengan alasan.
 
 ## Konfigurasi awal
 
@@ -68,7 +69,7 @@ Jika akun Kepala Administrasi juga bertugas mengelola pengguna, berikan hak **Ad
 - Komunikasi pelanggan tetap dapat dilakukan melalui WhatsApp. Pemberitahuan peristiwa pesanan masuk ke Inbox Odoo penerima dan tercatat pada chatter, terhubung ke pesanan. Pemberitahuan tetap terkirim walaupun akun pengirim tidak memiliki alamat email; pengirim tetap tercatat sebagai penulis pesan.
 - Pengingat aktivitas untuk penerima yang memilih notifikasi *email* hanya terkirim jika server email keluar dan `mail.default.from` dikonfigurasi. Tanpa itu, gunakan notifikasi *Handle in Odoo* (Inbox) pada preferensi pengguna.
 - Pembayaran tetap diperiksa manual di POS CSA. Modul hanya menyimpan hasil pencocokan.
-- Nilai ongkos kirim manual memerlukan grup Kepala Administrasi atau Pengguna Berwenang dan alasan penyesuaian.
+- Nilai ongkos kirim manual hanya dapat diisi Kepala Administrasi beserta alasan penyesuaian.
 - Perubahan produk/jumlah/waktu setelah kapasitas dikonfirmasi mengembalikan pesanan ke Diterima dan meminta konfirmasi ulang.
 - Pesanan Selesai/Dibatalkan mengunci rincian, item, dan ongkir. Pencocokan pembayaran tetap dapat dicatat Kepala Administrasi.
 - Penyalinan membuat nomor, pencatat, waktu penerimaan, dan konfirmasi baru; riwayat, pencocokan, pengiriman, pembatalan, hubungan peluang, dan ongkir manual lama dibersihkan.
@@ -82,9 +83,9 @@ docker compose up -d db
 docker compose run --rm --no-deps web odoo -d knr_test -i knr_order --test-enable --test-tags /knr_order --stop-after-init --without-demo=all
 ```
 
-Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. `tests/common.py` menyediakan satu akun uji per role (bukan superuser) beserta data master. `test_order.py` mencakup penomoran, status awal, prasyarat kapasitas, dan larangan mengubah status langsung; `test_review_fixes.py` mencakup akun tanpa email, perpindahan tahap peluang, keunikan nama produk, dan layar laporan yang tidak menyimpan data.
+Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. `tests/common.py` menyediakan satu akun uji per role (bukan superuser) beserta data master. `test_order.py` mencakup penomoran, status awal, prasyarat kapasitas, dan larangan mengubah status langsung; `test_review_fixes.py` mencakup akun tanpa email, perpindahan tahap peluang, keunikan nama produk, dan layar laporan yang tidak menyimpan data; `test_roles.py` memeriksa matriks role (QR-02) untuk setiap grup.
 
-Pada database demo yang sudah ada, jalankan upgrade modul sesuai petunjuk instalasi, lalu tetapkan ulang akun pengganti ke grup **Petugas Pengganti** dan lepaskan grup **Kepala Controller**. Grup lama tetap menjadi Controller agar akses akun yang sudah ada tidak diubah otomatis.
+Pada database demo yang sudah ada, jalankan upgrade modul sesuai petunjuk instalasi, lalu tetapkan ulang akun pengganti ke grup **Petugas Pengganti** dan lepaskan grup **Kepala Controller**. Grup lama tetap menjadi Controller agar akses akun yang sudah ada tidak diubah otomatis. Grup **Pengguna Berwenang** dihapus saat upgrade; akun yang hanya memiliki grup itu perlu diberi grup KNR yang sesuai.
 
 ### Penerima pemberitahuan
 

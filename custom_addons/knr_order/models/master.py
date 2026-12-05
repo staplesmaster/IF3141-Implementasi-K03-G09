@@ -1,6 +1,10 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
+# CR-01/CR-02: client contact details are visible only to roles whose work needs them
+# (M4 DF-13 gives them to Pengiriman; DF-06/09/11 to Cake Shop and production carry none).
+CLIENT_CONTACT_GROUPS = ",".join("knr_order.group_knr_" + role for role in ("controller", "deputy", "admin", "marketing", "delivery"))
+
 
 class KnrClient(models.Model):
     _name = "knr.client"
@@ -9,10 +13,10 @@ class KnrClient(models.Model):
     _order = "name"
 
     name = fields.Char(string="Nama Institusi", required=True, tracking=True)
-    contact_name = fields.Char(string="Nama Narahubung", required=True)
-    phone = fields.Char(string="Nomor Kontak", required=True)
-    email = fields.Char(string="Email")
-    address = fields.Text(string="Alamat")
+    contact_name = fields.Char(string="Nama Narahubung", required=True, groups=CLIENT_CONTACT_GROUPS)
+    phone = fields.Char(string="Nomor Kontak", required=True, groups=CLIENT_CONTACT_GROUPS)
+    email = fields.Char(string="Email", groups=CLIENT_CONTACT_GROUPS)
+    address = fields.Text(string="Alamat", groups=CLIENT_CONTACT_GROUPS)
     partnership = fields.Selection([("partner", "Mitra"), ("regular", "Non-mitra")], default="regular", required=True, tracking=True)
     active = fields.Boolean(default=True, tracking=True)
     order_ids = fields.One2many("knr.order", "client_id", string="Riwayat Pesanan")
