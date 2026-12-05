@@ -163,6 +163,12 @@ class KnrSubstituteAssignment(models.Model):
             ids |= set(self.search(domains.get(state, [("id", "=", 0)])).ids)
         return [("id", "in" if operator in ("=", "in") else "not in", list(ids))]
 
+    @api.depends("substitute_id", "replaced_id", "date_start", "date_end")
+    def _compute_display_name(self):
+        for rec in self:
+            period = "%s - %s" % (rec.date_start or "", rec.date_end or _("selesai belum ditentukan"))
+            rec.display_name = _("%(sub)s menggantikan %(rep)s (%(period)s)", sub=rec.substitute_id.name or "", rep=rec.replaced_id.name or "", period=period)
+
     def is_active(self, day=None):
         """PenetapanPengganti.isAktif()."""
         self.ensure_one()

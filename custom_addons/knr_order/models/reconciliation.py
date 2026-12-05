@@ -10,6 +10,7 @@ class KnrReconciliation(models.Model):
     _description = "Pencocokan Pembayaran POS CSA"
     _inherit = ["mail.thread"]
     _order = "service_datetime desc"
+    _rec_name = "order_id"
 
     order_id = fields.Many2one("knr.order", string="Nomor Pesanan", required=True, ondelete="restrict")
     client_id = fields.Many2one(related="order_id.client_id", store=True, string="Klien")

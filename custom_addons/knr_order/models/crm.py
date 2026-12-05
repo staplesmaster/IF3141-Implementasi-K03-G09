@@ -13,7 +13,7 @@ class KnrOpportunity(models.Model):
     need_description = fields.Text(string="Kebutuhan Klien")
     expected_value = fields.Monetary(string="Perkiraan Nilai")
     expected_datetime = fields.Datetime(string="Perkiraan Waktu Pesanan")
-    stage = fields.Selection([("new", "Baru"), ("offered", "Ditawarkan"), ("agreed", "Disepakati"), ("lost", "Batal")], default="new", tracking=True, required=True)
+    stage = fields.Selection([("new", "Baru"), ("offered", "Ditawarkan"), ("agreed", "Disepakati"), ("lost", "Batal")], string="Tahap", default="new", tracking=True, required=True)
     interaction_notes = fields.Text(string="Catatan Interaksi")
     followup_plan = fields.Text(string="Rencana Tindak Lanjut")
     followup_date = fields.Date(string="Tenggat Tindak Lanjut")

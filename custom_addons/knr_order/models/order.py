@@ -74,8 +74,8 @@ class KnrOrder(models.Model):
     received_at = fields.Datetime(string="Waktu Penerimaan", default=fields.Datetime.now, readonly=True, copy=False)
     recorder_id = fields.Many2one("res.users", string="Pencatat", default=lambda self: self.env.user, readonly=True, copy=False)
     state = fields.Selection(ORDER_STATES + [("cancel", "Dibatalkan")], string="Status", default="received", required=True, tracking=True, copy=False)
-    subtotal = fields.Monetary(compute="_compute_amounts", store=True)
-    total = fields.Monetary(compute="_compute_amounts", store=True)
+    subtotal = fields.Monetary(string="Nilai Pesanan", compute="_compute_amounts", store=True)
+    total = fields.Monetary(string="Total", compute="_compute_amounts", store=True)
     currency_id = fields.Many2one("res.currency", default=lambda self: self.env.company.currency_id)
     capacity_ids = fields.One2many("knr.capacity", "order_id", string="Konfirmasi Kapasitas")
     capacity_history_ids = fields.One2many("knr.capacity", "order_id", string="Riwayat Konfirmasi", domain=[("active", "=", False)], context={"active_test": False})
@@ -454,12 +454,12 @@ class KnrOrderLine(models.Model):
     _name = "knr.order.line"
     _description = "Baris Pesanan"
 
-    order_id = fields.Many2one("knr.order", required=True, ondelete="cascade")
+    order_id = fields.Many2one("knr.order", string="Pesanan", required=True, ondelete="cascade")
     product_id = fields.Many2one("knr.product", string="Produk", required=True, domain=[("active", "=", True)])
-    description = fields.Text(related="product_id.description", readonly=True)
+    description = fields.Text(related="product_id.description", string="Keterangan", readonly=True)
     quantity = fields.Float(string="Jumlah", required=True, default=1)
     unit_price = fields.Monetary(string="Harga Satuan", required=True)
-    subtotal = fields.Monetary(compute="_compute_subtotal", store=True)
+    subtotal = fields.Monetary(string="Subtotal", compute="_compute_subtotal", store=True)
     department = fields.Selection(related="product_id.department", string="Bagian Produksi", store=True)
     currency_id = fields.Many2one(related="order_id.currency_id", store=True)
 
@@ -505,8 +505,8 @@ class KnrCapacity(models.Model):
     _inherit = ["mail.thread"]
     _order = "id"
 
-    order_id = fields.Many2one("knr.order", required=True, ondelete="cascade")
-    order_state = fields.Selection(related="order_id.state")
+    order_id = fields.Many2one("knr.order", string="Pesanan", required=True, ondelete="cascade")
+    order_state = fields.Selection(related="order_id.state", string="Status Pesanan")
     department = fields.Selection(DEPARTMENTS, string="Bagian Produksi", required=True, tracking=True)
     decision = fields.Selection([("pending", "Menunggu"), ("yes", "Sanggup"), ("no", "Tidak Sanggup")], string="Keputusan", default="pending", required=True, tracking=True)
     reason = fields.Text(string="Alasan jika tidak sanggup")
@@ -531,6 +531,12 @@ class KnrCapacity(models.Model):
         if "reason" in vals:
             self._check_department_access()
         return super().write(vals)
+
+    @api.depends("order_id.name", "department")
+    def _compute_display_name(self):
+        labels = dict(DEPARTMENTS)
+        for rec in self:
+            rec.display_name = "%s - %s" % (rec.order_id.name or "", labels.get(rec.department, ""))
 
     def _invalidate(self):
         """KonfirmasiKapasitas.invalidate(): keep the row as history, no longer valid (D-09)."""
@@ -568,12 +574,12 @@ class KnrOrderHistory(models.Model):
     _description = "Riwayat Perubahan Pesanan"
     _order = "changed_at desc"
 
-    order_id = fields.Many2one("knr.order", required=True, ondelete="cascade")
-    description = fields.Char(required=True)
-    old_summary = fields.Text()
-    new_summary = fields.Text()
-    changed_by = fields.Many2one("res.users", default=lambda self: self.env.user, readonly=True)
-    changed_at = fields.Datetime(default=fields.Datetime.now, readonly=True)
+    order_id = fields.Many2one("knr.order", string="Pesanan", required=True, ondelete="cascade")
+    description = fields.Char(string="Alasan", required=True)
+    old_summary = fields.Text(string="Nilai Lama")
+    new_summary = fields.Text(string="Nilai Baru")
+    changed_by = fields.Many2one("res.users", string="Diubah Oleh", default=lambda self: self.env.user, readonly=True)
+    changed_at = fields.Datetime(string="Waktu Perubahan", default=fields.Datetime.now, readonly=True)
 
 
 class KnrCakeCheck(models.TransientModel):

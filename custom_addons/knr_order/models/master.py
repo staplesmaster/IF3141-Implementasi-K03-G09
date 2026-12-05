@@ -17,10 +17,10 @@ class KnrClient(models.Model):
     phone = fields.Char(string="Nomor Kontak", required=True, groups=CLIENT_CONTACT_GROUPS)
     email = fields.Char(string="Email", groups=CLIENT_CONTACT_GROUPS)
     address = fields.Text(string="Alamat", groups=CLIENT_CONTACT_GROUPS)
-    partnership = fields.Selection([("partner", "Mitra"), ("regular", "Non-mitra")], default="regular", required=True, tracking=True)
-    active = fields.Boolean(default=True, tracking=True)
+    partnership = fields.Selection([("partner", "Mitra"), ("regular", "Non-mitra")], string="Kemitraan", default="regular", required=True, tracking=True)
+    active = fields.Boolean(string="Aktif", default=True, tracking=True)
     order_ids = fields.One2many("knr.order", "client_id", string="Riwayat Pesanan")
-    order_count = fields.Integer(compute="_compute_order_count")
+    order_count = fields.Integer(string="Jumlah Pesanan", compute="_compute_order_count")
 
     @api.depends("order_ids")
     def _compute_order_count(self):
@@ -56,14 +56,14 @@ class KnrProduct(models.Model):
     _inherit = ["mail.thread"]
     _order = "category, name"
 
-    name = fields.Char(required=True, tracking=True)
-    category = fields.Selection([("snack", "Snack Box"), ("catering", "Catering")], required=True, default="snack", tracking=True)
+    name = fields.Char(string="Nama Produk", required=True, tracking=True)
+    category = fields.Selection([("snack", "Snack Box"), ("catering", "Catering")], string="Kategori", required=True, default="snack", tracking=True)
     uom = fields.Char(string="Satuan", default="Porsi", required=True)
     price = fields.Monetary(string="Harga Jual", required=True, default=0)
     currency_id = fields.Many2one("res.currency", default=lambda self: self.env.company.currency_id, required=True)
-    department = fields.Selection([("bakery", "Bakery"), ("kitchen", "Dapur Saji")], required=True)
+    department = fields.Selection([("bakery", "Bakery"), ("kitchen", "Dapur Saji")], string="Bagian Produksi", required=True)
     description = fields.Text(string="Keterangan")
-    active = fields.Boolean(default=True)
+    active = fields.Boolean(string="Aktif", default=True)
 
     @api.constrains("name", "category", "active")
     def _check_unique_name(self):
