@@ -17,6 +17,7 @@ ORDER_STATES = [
     ("produced", "Diproduksi"), ("sent", "Dikirim"), ("done", "Selesai"),
 ]
 DEPARTMENTS = [("bakery", "Bakery"), ("kitchen", "Dapur Saji")]
+DEPARTMENT_ORDER = [dept for dept, _label in DEPARTMENTS]
 DEPARTMENT_GROUPS = {"bakery": "knr_order.group_knr_bakery", "kitchen": "knr_order.group_knr_kitchen"}
 CAKE_CHECK_RESULTS = [("pending", "Belum Diperiksa"), ("ok", "Sesuai"), ("issue", "Perlu Perbaikan")]
 CAKE_CHECK_FIELDS = ("cake_check", "cake_check_note", "cake_checked_by", "cake_checked_at")
@@ -96,7 +97,7 @@ class KnrOrder(models.Model):
         labels = dict(DEPARTMENTS)
         own = _own_departments(self.env.user)
         for order in self:
-            rows = order.capacity_ids
+            rows = order.capacity_ids.sorted(lambda row: DEPARTMENT_ORDER.index(row.department))
             order.production_progress = ", ".join(
                 "%s: %s" % (labels[row.department], _("Selesai") if row.production_done else _("Belum")) for row in rows) or False
             order.can_mark_production = order.state == "capacity" and any(
@@ -148,7 +149,7 @@ class KnrOrder(models.Model):
                     capacity.sudo().unlink()
                 elif reset:
                     capacity.sudo()._reset_decision()
-            for dept in departments:
+            for dept in sorted(departments, key=DEPARTMENT_ORDER.index):
                 if not order.capacity_ids.filtered(lambda c: c.department == dept):
                     self.env["knr.capacity"].sudo().create({"order_id": order.id, "department": dept})
 
