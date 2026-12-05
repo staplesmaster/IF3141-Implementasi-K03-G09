@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- D-20: substitute rights follow the assignment periods; runs once a day. -->
+    <record id="cron_sync_deputy_group" model="ir.cron">
+        <field name="name">KNR: Sinkronkan Petugas Pengganti dengan Penetapan</field>
+        <field name="model_id" ref="model_knr_substitute_assignment"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_sync_deputy_group()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="numbercall">-1</field>
+        <field name="nextcall" eval="(DateTime.now() + timedelta(days=1)).strftime('%Y-%m-%d 17:05:00')"/>
+    </record>
+</odoo>

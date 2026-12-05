@@ -11,7 +11,7 @@ Addon Odoo 17 untuk mendukung proses PB-04 Pemesanan dan Pengiriman Catering/Sna
 5. **Kebutuhan Produksi per Tanggal** — filter tanggal lokal, bagian produksi (terisi otomatis sesuai grup pengguna), dan status; daftar pesanan menampilkan progres produksi per bagian. Cetak PDF memuat total per produk dan rincian pesanan. Menu membuka form filter baru dan tidak menyimpan data.
 6. **Jadwal Pengiriman per Tanggal** — filter tanggal lokal dan status, daftar terurut berdasarkan jam layanan dengan narahubung dan nomor kontak penerima, serta cetak PDF. Menu membuka form filter baru dan tidak menyimpan data.
 7. **CRM & Peluang** — tahap Baru, Ditawarkan, Disepakati, Batal yang dipindahkan Kepala Marketing dengan mengklik statusbar, pengelompokan per tahap dan penanggung jawab, aktivitas pengingat otomatis, dan kelanjutan pesanan oleh Controller/Pengganti.
-8. **Master Data & Administrasi** — klien, produk/paket, ketentuan ongkos kirim, dan pengguna/hak akses.
+8. **Master Data & Administrasi** — klien, produk/paket, ketentuan ongkos kirim, pengguna/hak akses, **Penetapan Pengganti** (petugas pengganti, Kepala Controller yang digantikan, tanggal mulai/selesai, dan pengesah), serta **Log Perubahan Akun** (hanya baca) yang mencatat pembuatan akun, perubahan grup, aktif/nonaktif, dan perubahan login beserta pelaku dan waktunya.
 9. **Rekap Pencocokan POS CSA** — setiap pesanan otomatis masuk rekap sejak dibuat dengan hasil Belum Dicocokkan; filter bawaan **Tidak Dibatalkan** menampilkan seluruh pesanan yang tidak dibatalkan, dan pesanan batal tetap dapat dilihat dengan filter **Dibatalkan**. Kepala Administrasi mencatat hasil manual Sesuai/Selisih (Selisih wajib berisi catatan tindak lanjut) dan dapat **Buka Kembali** hasil yang sudah dicatat dengan alasan; hasil lama dan alasannya tercatat pada chatter. Tidak ada integrasi atau pemrosesan pembayaran.
 
 ## Instalasi
@@ -37,7 +37,7 @@ Akun dibuat satu per satu melalui Odoo setelah modul KNR terpasang:
 
 1. Login sebagai `admin`, lalu buka **Pengelolaan Pesanan KNR → Master Data & Administrasi → Pengguna dan Hak Akses**.
 2. Buat pengguna, isi nama dan login/email, lalu pilih tipe **Internal User**.
-3. Pada tab **Access Rights**, pilih grup di kategori **Kedai Nyonya Rumah** sesuai matriks role di bawah. Controller dan Petugas Pengganti mempunyai grup terpisah. Pengganti tidak diberi grup Controller agar tidak memperoleh akses ubah data klien.
+3. Pada tab **Access Rights**, pilih grup di kategori **Kedai Nyonya Rumah** sesuai matriks role di bawah. Grup **Petugas Pengganti** tidak dipilih di sini: buat data pada menu **Penetapan Pengganti**, dan grup itu diberikan selama periode penetapan lalu dicabut otomatis setelah Tanggal Selesai (sinkronisasi setiap kali penetapan disimpan dan setiap hari pukul 00.05). Akun yang memiliki grup itu tanpa penetapan yang berlaku dicabut pada sinkronisasi berikutnya. Pengganti tidak diberi grup Controller agar tidak memperoleh akses ubah data klien.
 4. Simpan, lalu gunakan **Action → Change Password** untuk menetapkan password. Ulangi untuk akun berikutnya.
 
 Grup Kepala Administrasi sudah mencakup hak bawaan Odoo **Administration: Access Rights**, **Contact Creation**, dan **Export**, sehingga setiap akun cukup diberi satu grup KNR. Akibatnya Kepala Administrasi dapat memberi dirinya grup apa pun; persetujuan Direktur Operasional (OW-04) tetap dijalankan melalui prosedur.
@@ -47,8 +47,8 @@ Grup Kepala Administrasi sudah mencakup hak bawaan Odoo **Administration: Access
 ## Matriks role
 
 - Kepala Controller: mengelola klien, membuat/mengubah/membatalkan/menyalin pesanan, meminta konfirmasi ulang, serta melanjutkan peluang yang disepakati menjadi pesanan.
-- Petugas Pengganti: penerimaan/perubahan/pembatalan/penyalinan pesanan dan kelanjutan peluang; data klien, produk, dan peluang hanya dapat dibaca. Tidak dapat mengelola akun atau data utama.
-- Kepala Administrasi: mengelola master data, tarif ongkir, akun/hak akses, penyesuaian ongkos kirim manual dengan alasan, dan pencocokan POS CSA.
+- Petugas Pengganti (selama penetapan berlaku): penerimaan/perubahan/pembatalan/penyalinan pesanan dan kelanjutan peluang; data klien, produk, peluang, dan penetapan pengganti hanya dapat dibaca. Tidak dapat mengelola akun atau data utama.
+- Kepala Administrasi: mengelola master data, tarif ongkir, akun/hak akses, penetapan pengganti, penyesuaian ongkos kirim manual dengan alasan, dan pencocokan POS CSA; membaca log perubahan akun.
 - Kepala Cake Shop: melihat rincian dan kapasitas pesanan serta mencatat verifikasi pesanan.
 - Kepala Bakery / Kepala Dapur Saji: mengonfirmasi kapasitas bagiannya dan menandai produksi bagiannya selesai.
 - Petugas Pengiriman: melihat jadwal, menandai Dikirim dan Selesai.
@@ -85,9 +85,15 @@ docker compose up -d db
 docker compose run --rm --no-deps web odoo -d knr_test -i knr_order --test-enable --test-tags /knr_order --stop-after-init --without-demo=all
 ```
 
-Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. `tests/common.py` menyediakan satu akun uji per role (bukan superuser) beserta data master. `test_order.py` mencakup penomoran, status awal, prasyarat kapasitas, dan larangan mengubah status langsung; `test_review_fixes.py` mencakup akun tanpa email, perpindahan tahap peluang, keunikan nama produk, dan layar laporan yang tidak menyimpan data; `test_roles.py` memeriksa matriks role (QR-02) untuk setiap grup; `test_order_workflow.py` mencakup verifikasi Cake Shop, produksi per bagian, penyalinan pesanan, dan penyetuju formulir sementara; `test_rekap.py` mencakup rekap otomatis, filter pesanan batal, dan pembukaan kembali hasil pencocokan; `test_design_gaps.py` mencakup ketentuan ongkos kirim per pesanan dan riwayat konfirmasi kapasitas.
+Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. `tests/common.py` menyediakan satu akun uji per role (bukan superuser) beserta data master. `test_order.py` mencakup penomoran, status awal, prasyarat kapasitas, dan larangan mengubah status langsung; `test_review_fixes.py` mencakup akun tanpa email, perpindahan tahap peluang, keunikan nama produk, dan layar laporan yang tidak menyimpan data; `test_roles.py` memeriksa matriks role (QR-02) untuk setiap grup; `test_order_workflow.py` mencakup verifikasi Cake Shop, produksi per bagian, penyalinan pesanan, dan penyetuju formulir sementara; `test_rekap.py` mencakup rekap otomatis, filter pesanan batal, dan pembukaan kembali hasil pencocokan; `test_design_gaps.py` mencakup ketentuan ongkos kirim per pesanan dan riwayat konfirmasi kapasitas; `test_access.py` mencakup log perubahan akun dan penetapan pengganti.
 
-Pada database demo yang sudah ada, jalankan upgrade modul sesuai petunjuk instalasi, lalu tetapkan ulang akun pengganti ke grup **Petugas Pengganti** dan lepaskan grup **Kepala Controller**. Grup lama tetap menjadi Controller agar akses akun yang sudah ada tidak diubah otomatis. Grup **Pengguna Berwenang** dihapus saat upgrade; akun yang hanya memiliki grup itu perlu diberi grup KNR yang sesuai. Upgrade ke 17.0.1.4.0 menandai produksi seluruh bagian sudah selesai untuk pesanan yang telah Diproduksi, Dikirim, atau Selesai; pesanan lama dimulai dengan verifikasi Cake Shop Belum Diperiksa. Upgrade ke 17.0.1.5.0 membuat baris rekap Belum Dicocokkan untuk setiap pesanan yang belum memilikinya; hasil yang sudah dicatat tidak berubah. Upgrade ke 17.0.1.6.0 mengisi tanggal Berlaku Mulai setiap ketentuan dengan tanggal pembuatannya dan menghubungkan pesanan lama ke ketentuan aktif terbaru tanpa menghitung ulang ongkos kirim yang tersimpan.
+Pada database yang sudah ada, jalankan upgrade modul sesuai petunjuk instalasi. Perubahan data saat upgrade:
+
+- Grup **Pengguna Berwenang** dihapus; akun yang hanya memiliki grup itu perlu diberi grup KNR yang sesuai. Anggota Kepala Administrasi memperoleh hak Access Rights, Contact Creation, dan Export.
+- 17.0.1.4.0: produksi seluruh bagian ditandai selesai untuk pesanan yang telah Diproduksi, Dikirim, atau Selesai; pesanan lama dimulai dengan verifikasi Cake Shop Belum Diperiksa.
+- 17.0.1.5.0: setiap pesanan yang belum memiliki baris rekap memperoleh baris Belum Dicocokkan; hasil yang sudah dicatat tidak berubah.
+- 17.0.1.6.0: tanggal Berlaku Mulai setiap ketentuan ongkos kirim diisi tanggal pembuatannya, dan pesanan lama dihubungkan ke ketentuan aktif terbaru tanpa menghitung ulang ongkos kirim yang tersimpan.
+- 17.0.1.7.0: setiap anggota Petugas Pengganti memperoleh penetapan tanpa tanggal selesai dengan pengesah "Belum dicatat", sehingga aksesnya tidak hilang. Kepala Administrasi perlu melengkapi periode dan pengesahnya. Akun yang masih memiliki grup Kepala Controller dan Petugas Pengganti sekaligus sebaiknya dilepas dari grup Controller.
 
 ### Penerima pemberitahuan
 

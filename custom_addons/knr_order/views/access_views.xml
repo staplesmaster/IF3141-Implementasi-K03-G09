@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================================================== -->
+    <!-- PENETAPAN PETUGAS PENGGANTI (D-20)                    -->
+    <!-- ===================================================== -->
+    <record id="view_knr_substitute_tree" model="ir.ui.view">
+        <field name="name">knr.substitute.assignment.tree</field>
+        <field name="model">knr.substitute.assignment</field>
+        <field name="arch" type="xml">
+            <tree delete="0" decoration-muted="state == 'ended'" decoration-info="state == 'planned'">
+                <field name="substitute_id"/>
+                <field name="replaced_id"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="approved_by"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_knr_substitute_form" model="ir.ui.view">
+        <field name="name">knr.substitute.assignment.form</field>
+        <field name="model">knr.substitute.assignment</field>
+        <field name="arch" type="xml">
+            <form delete="0">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="planned,active,ended"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-info" role="status">
+                        Grup Petugas Pengganti diberikan selama periode penetapan berlaku dan dicabut otomatis setelah Tanggal Selesai
+                        (diperiksa setiap hari). Akun yang diberi grup itu tanpa penetapan yang berlaku akan dicabut pada sinkronisasi berikutnya.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="substitute_id" options="{'no_create': True}"/>
+                            <field name="replaced_id" options="{'no_create': True}"/>
+                            <field name="approved_by" placeholder="Nama Direktur Operasional atau pejabat yang mengesahkan"/>
+                        </group>
+                        <group>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Keterangan, misalnya alasan Kepala Controller berhalangan"/>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_knr_substitute_search" model="ir.ui.view">
+        <field name="name">knr.substitute.assignment.search</field>
+        <field name="model">knr.substitute.assignment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="substitute_id"/>
+                <field name="replaced_id"/>
+                <filter name="active_now" string="Berlaku" domain="[('state', '=', 'active')]"/>
+                <filter name="planned" string="Terjadwal" domain="[('state', '=', 'planned')]"/>
+                <filter name="ended" string="Berakhir" domain="[('state', '=', 'ended')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_knr_substitute" model="ir.actions.act_window">
+        <field name="name">Penetapan Pengganti</field>
+        <field name="res_model">knr.substitute.assignment</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+
+    <!-- ===================================================== -->
+    <!-- LOG PERUBAHAN AKUN (D-21), HANYA BACA                 -->
+    <!-- ===================================================== -->
+    <record id="view_knr_access_log_tree" model="ir.ui.view">
+        <field name="name">knr.access.log.tree</field>
+        <field name="model">knr.access.log</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" delete="0">
+                <field name="changed_at"/>
+                <field name="admin_id"/>
+                <field name="target_name"/>
+                <field name="change_type" widget="badge"/>
+                <field name="description"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_knr_access_log_form" model="ir.ui.view">
+        <field name="name">knr.access.log.form</field>
+        <field name="model">knr.access.log</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="changed_at"/>
+                            <field name="admin_id"/>
+                        </group>
+                        <group>
+                            <field name="target_user_id"/>
+                            <field name="target_name"/>
+                            <field name="change_type"/>
+                        </group>
+                    </group>
+                    <field name="description"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_knr_access_log_search" model="ir.ui.view">
+        <field name="name">knr.access.log.search</field>
+        <field name="model">knr.access.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="target_user_id"/>
+                <field name="admin_id"/>
+                <field name="description"/>
+                <filter name="period" string="Waktu" date="changed_at"/>
+                <separator/>
+                <filter name="type_create" string="Akun Dibuat" domain="[('change_type', '=', 'create')]"/>
+                <filter name="type_groups" string="Grup Berubah" domain="[('change_type', '=', 'groups')]"/>
+                <filter name="type_active" string="Status Aktif" domain="[('change_type', '=', 'active')]"/>
+                <filter name="type_login" string="Login Berubah" domain="[('change_type', '=', 'login')]"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_target" string="Akun" context="{'group_by': 'target_user_id'}"/>
+                    <filter name="group_admin" string="Diubah Oleh" context="{'group_by': 'admin_id'}"/>
+                    <filter name="group_type" string="Jenis Perubahan" context="{'group_by': 'change_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_knr_access_log" model="ir.actions.act_window">
+        <field name="name">Log Perubahan Akun</field>
+        <field name="res_model">knr.access.log</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>
