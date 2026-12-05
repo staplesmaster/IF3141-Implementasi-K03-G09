@@ -2,6 +2,8 @@
 
 Addon Odoo 17 untuk mendukung proses PB-04 Pemesanan dan Pengiriman Catering/Snack Box institusi Kedai Nyonya Rumah.
 
+Dokumen ini untuk pengembang dan administrator. Panduan pemakaian per peran ada di [docs/README.md](../../docs/README.md); pemetaan data pribadi ada di [DATA.md](../../DATA.md).
+
 ## Fitur dan layar
 
 1. **Daftar Pesanan / Form Pesanan** — nomor unik, klien, item, kuantitas, jadwal, alamat, jarak, catatan, total dan ongkos kirim. Pencarian mendukung filter rentang Tanggal Layanan serta filter Belum Diverifikasi dan Perlu Perbaikan.
@@ -29,13 +31,13 @@ Kemudian buka Odoo, aktifkan Developer Mode bila perlu, lalu Apps → Update App
 docker compose run --rm web odoo -d odoo_app -u knr_order --stop-after-init
 ```
 
-Setelah itu masuk kembali ke Odoo. Grup **Kepala Administrasi** otomatis diberikan ke user admin saat modul diinstal; user lain ditetapkan melalui menu **Pengguna dan Hak Akses** → Users → tab Access Rights → kategori Kedai Nyonya Rumah.
+Setelah itu masuk kembali ke Odoo. Grup **Kepala Administrasi** otomatis diberikan ke user admin saat modul diinstal; user lain ditetapkan melalui menu **Pengguna dan Hak Akses** → tab Access Rights → kategori Kedai Nyonya Rumah, dalam mode pengembang (lihat Pembuatan akun).
 
 ## Pembuatan akun
 
 Akun dibuat satu per satu melalui Odoo setelah modul KNR terpasang:
 
-1. Login sebagai `admin`, lalu buka **Pengelolaan Pesanan KNR → Master Data & Administrasi → Pengguna dan Hak Akses**.
+1. Login sebagai `admin` (atau Kepala Administrasi), aktifkan mode pengembang dengan menambahkan `?debug=1` setelah `/web` pada alamat browser, lalu buka **Pengelolaan Pesanan KNR → Master Data & Administrasi → Pengguna dan Hak Akses**. Odoo hanya menampilkan grup kategori **Kedai Nyonya Rumah** pada form pengguna dalam mode pengembang.
 2. Buat pengguna, isi nama dan login/email, lalu pilih tipe **Internal User**.
 3. Pada tab **Access Rights**, pilih grup di kategori **Kedai Nyonya Rumah** sesuai matriks role di bawah. Grup **Petugas Pengganti** tidak dipilih di sini: buat data pada menu **Penetapan Pengganti**, dan grup itu diberikan selama periode penetapan lalu dicabut otomatis setelah Tanggal Selesai (sinkronisasi setiap kali penetapan disimpan dan setiap hari pukul 00.05). Akun yang memiliki grup itu tanpa penetapan yang berlaku dicabut pada sinkronisasi berikutnya. Pengganti tidak diberi grup Controller agar tidak memperoleh akses ubah data klien.
 4. Simpan, lalu gunakan **Action → Change Password** untuk menetapkan password. Ulangi untuk akun berikutnya.
@@ -58,11 +60,12 @@ Narahubung, nomor kontak, email, dan alamat klien hanya terlihat oleh Kepala Con
 
 ## Konfigurasi awal
 
-1. Buat data **Ketentuan Ongkos Kirim** dengan tarif per kilometer, batas jarak gratis, dan tanggal **Berlaku Mulai** sesuai keputusan manajemen. Nilai tidak diisi otomatis karena dokumen kebutuhan tidak menetapkan angka tarif. Pesanan baru memakai ketentuan aktif dengan tanggal berlaku terbaru yang tidak melewati hari pencatatan, dan menyimpan ketentuan itu. Ketentuan yang sudah dipakai pesanan tidak dapat diubah tarif, batas jarak, maupun tanggal berlakunya; untuk tarif baru buat ketentuan baru, sehingga ongkos kirim pesanan lama tidak berubah ketika pesanan itu diedit. Pesanan yang tercatat sebelum ada ketentuan memakai ketentuan yang berlaku saat pesanan itu diedit berikutnya.
-2. Masukkan data klien institusi dan produk/paket. Nama produk harus unik dalam satu kategori tanpa membedakan huruf besar/kecil; produk yang diarsipkan tidak menghalangi nama baru.
-3. Pastikan setiap produk mempunyai bagian produksi penanggung jawab (Bakery atau Dapur Saji).
-4. Buat akun Odoo untuk pegawai dan tetapkan grup sesuai matriks akses.
-5. Buat pesanan dengan minimal satu baris produk.
+1. Sebagai `admin`, atur mata uang perusahaan ke **IDR** (Settings → Users & Companies → Companies → Currency) sebelum data dimasukkan; nilai baru memakai mata uang perusahaan saat dibuat.
+2. Buat data **Ketentuan Ongkos Kirim** dengan tarif per kilometer, batas jarak gratis, dan tanggal **Berlaku Mulai** sesuai keputusan manajemen. Nilai tidak diisi otomatis karena dokumen kebutuhan tidak menetapkan angka tarif. Pesanan baru memakai ketentuan aktif dengan tanggal berlaku terbaru yang tidak melewati hari pencatatan, dan menyimpan ketentuan itu. Ketentuan yang sudah dipakai pesanan tidak dapat diubah tarif, batas jarak, maupun tanggal berlakunya; untuk tarif baru buat ketentuan baru, sehingga ongkos kirim pesanan lama tidak berubah ketika pesanan itu diedit. Pesanan yang tercatat sebelum ada ketentuan memakai ketentuan yang berlaku saat pesanan itu diedit berikutnya.
+3. Masukkan data klien institusi dan produk/paket. Nama produk harus unik dalam satu kategori tanpa membedakan huruf besar/kecil; produk yang diarsipkan tidak menghalangi nama baru.
+4. Pastikan setiap produk mempunyai bagian produksi penanggung jawab (Bakery atau Dapur Saji).
+5. Buat akun Odoo untuk pegawai dan tetapkan grup sesuai matriks akses.
+6. Buat pesanan dengan minimal satu baris produk.
 
 ## Catatan ruang lingkup
 

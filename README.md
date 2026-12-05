@@ -55,8 +55,8 @@ Catatan:
 | `config/odoo.prod.conf.example` | Contoh konfigurasi deployment (tidak dipakai compose) |
 | `dump/` | Hasil backup (di-ignore git) |
 | `scripts/` | Skrip backup/restore (`.sh` dan `.cmd`) |
-| `docs/` | Daftar bab guide |
-| `DATA.md` | Pemetaan data pribadi untuk sistem Anda |
+| `docs/` | Panduan pengguna modul KNR per peran (`docs/README.md`) beserta screenshot |
+| `DATA.md` | Pemetaan data pribadi modul KNR: field, peran yang mengakses, tujuan, siklus data, dan usulan masa simpan |
 | `.env.example` | Contoh variabel lingkungan; salin ke `.env` |
 
 ## Modul starter: `starter_cats`
@@ -97,4 +97,4 @@ pylint --rcfile=.pylintrc custom_addons/starter_cats
 
 ## Keamanan: development vs deployment
 
-Konfigurasi di repository ini untuk development lokal: kredensial dari `.env`, database tidak membuka port ke host, dan `admin_passwd` (master password database manager) sengaja tidak diset. Untuk deployment, mulai dari `config/odoo.prod.conf.example` (set `admin_passwd`, `list_db = False`, `proxy_mode`, worker, batas memori) dan jangan memakai `--dev`.
+Konfigurasi di repository ini untuk development lokal: kredensial dari `.env` dan database tidak membuka port ke host. `config/odoo.conf` berisi hash `admin_passwd` (master password database manager) yang ikut ter-commit; nilai itu hanya untuk development lokal dan tidak boleh dipakai di server lain. Untuk deployment, mulai dari `config/odoo.prod.conf.example` (set `admin_passwd`, `list_db = False`, `proxy_mode`, worker, batas memori) dan jangan memakai `--dev`.
