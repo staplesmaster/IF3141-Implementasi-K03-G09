@@ -54,6 +54,14 @@
                     decoration-warning="cake_check == 'issue'"
                 />
                 <field name="recorder_id"/>
+                <field
+                    name="reconciliation_state"
+                    widget="badge"
+                    optional="show"
+                    groups="knr_order.group_knr_admin"
+                    decoration-success="reconciliation_state == 'matched'"
+                    decoration-danger="reconciliation_state == 'difference'"
+                />
             </tree>
         </field>
     </record>
@@ -324,9 +332,9 @@
                         <page string="Pengiriman dan Rekap">
                             <group>
                                 <button
-                                    name="action_create_reconciliation"
+                                    name="action_open_reconciliation"
                                     type="object"
-                                    string="Buat Rekap Pencocokan"
+                                    string="Buka Rekap"
                                     groups="knr_order.group_knr_admin"
                                 />
 

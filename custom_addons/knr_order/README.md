@@ -12,7 +12,7 @@ Addon Odoo 17 untuk mendukung proses PB-04 Pemesanan dan Pengiriman Catering/Sna
 6. **Jadwal Pengiriman per Tanggal** — filter tanggal lokal dan status, daftar terurut berdasarkan jam layanan dengan narahubung dan nomor kontak penerima, serta cetak PDF. Menu membuka form filter baru dan tidak menyimpan data.
 7. **CRM & Peluang** — tahap Baru, Ditawarkan, Disepakati, Batal yang dipindahkan Kepala Marketing dengan mengklik statusbar, pengelompokan per tahap dan penanggung jawab, aktivitas pengingat otomatis, dan kelanjutan pesanan oleh Controller/Pengganti.
 8. **Master Data & Administrasi** — klien, produk/paket, ketentuan ongkos kirim, dan pengguna/hak akses.
-9. **Rekap Pencocokan POS CSA** — menyimpan hasil pencocokan manual Sesuai/Selisih. Tidak ada integrasi atau pemrosesan pembayaran.
+9. **Rekap Pencocokan POS CSA** — setiap pesanan otomatis masuk rekap sejak dibuat dengan hasil Belum Dicocokkan; filter bawaan **Tidak Dibatalkan** menampilkan seluruh pesanan yang tidak dibatalkan, dan pesanan batal tetap dapat dilihat dengan filter **Dibatalkan**. Kepala Administrasi mencatat hasil manual Sesuai/Selisih (Selisih wajib berisi catatan tindak lanjut) dan dapat **Buka Kembali** hasil yang sudah dicatat dengan alasan; hasil lama dan alasannya tercatat pada chatter. Tidak ada integrasi atau pemrosesan pembayaran.
 
 ## Instalasi
 
@@ -85,9 +85,9 @@ docker compose up -d db
 docker compose run --rm --no-deps web odoo -d knr_test -i knr_order --test-enable --test-tags /knr_order --stop-after-init --without-demo=all
 ```
 
-Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. `tests/common.py` menyediakan satu akun uji per role (bukan superuser) beserta data master. `test_order.py` mencakup penomoran, status awal, prasyarat kapasitas, dan larangan mengubah status langsung; `test_review_fixes.py` mencakup akun tanpa email, perpindahan tahap peluang, keunikan nama produk, dan layar laporan yang tidak menyimpan data; `test_roles.py` memeriksa matriks role (QR-02) untuk setiap grup; `test_order_workflow.py` mencakup verifikasi Cake Shop, produksi per bagian, penyalinan pesanan, dan penyetuju formulir sementara.
+Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. `tests/common.py` menyediakan satu akun uji per role (bukan superuser) beserta data master. `test_order.py` mencakup penomoran, status awal, prasyarat kapasitas, dan larangan mengubah status langsung; `test_review_fixes.py` mencakup akun tanpa email, perpindahan tahap peluang, keunikan nama produk, dan layar laporan yang tidak menyimpan data; `test_roles.py` memeriksa matriks role (QR-02) untuk setiap grup; `test_order_workflow.py` mencakup verifikasi Cake Shop, produksi per bagian, penyalinan pesanan, dan penyetuju formulir sementara; `test_rekap.py` mencakup rekap otomatis, filter pesanan batal, dan pembukaan kembali hasil pencocokan.
 
-Pada database demo yang sudah ada, jalankan upgrade modul sesuai petunjuk instalasi, lalu tetapkan ulang akun pengganti ke grup **Petugas Pengganti** dan lepaskan grup **Kepala Controller**. Grup lama tetap menjadi Controller agar akses akun yang sudah ada tidak diubah otomatis. Grup **Pengguna Berwenang** dihapus saat upgrade; akun yang hanya memiliki grup itu perlu diberi grup KNR yang sesuai. Upgrade ke 17.0.1.4.0 menandai produksi seluruh bagian sudah selesai untuk pesanan yang telah Diproduksi, Dikirim, atau Selesai; pesanan lama dimulai dengan verifikasi Cake Shop Belum Diperiksa.
+Pada database demo yang sudah ada, jalankan upgrade modul sesuai petunjuk instalasi, lalu tetapkan ulang akun pengganti ke grup **Petugas Pengganti** dan lepaskan grup **Kepala Controller**. Grup lama tetap menjadi Controller agar akses akun yang sudah ada tidak diubah otomatis. Grup **Pengguna Berwenang** dihapus saat upgrade; akun yang hanya memiliki grup itu perlu diberi grup KNR yang sesuai. Upgrade ke 17.0.1.4.0 menandai produksi seluruh bagian sudah selesai untuk pesanan yang telah Diproduksi, Dikirim, atau Selesai; pesanan lama dimulai dengan verifikasi Cake Shop Belum Diperiksa. Upgrade ke 17.0.1.5.0 membuat baris rekap Belum Dicocokkan untuk setiap pesanan yang belum memilikinya; hasil yang sudah dicatat tidak berubah.
 
 ### Penerima pemberitahuan
 
@@ -114,4 +114,4 @@ Marketing mengisi peluang dan tenggatnya; aktivitas tindak lanjut otomatis ditug
 | Master Data & Akses | UC-01, UC-02, UC-04, UC-14 |
 | Rekap Pencocokan | UC-15 |
 
-UC-08/UC-09 dan kebutuhan FR-08 juga didukung dari tampilan detail pesanan melalui statusbar, tombol proses, chatter, serta catatan konfirmasi. Rekap mempunyai kolom Ongkos Kirim dan Status Pesanan, filter periode/klien/status, dan ekspor lembar kerja melalui fitur Export bawaan Odoo.
+UC-08/UC-09 dan kebutuhan FR-08 juga didukung dari tampilan detail pesanan melalui statusbar, tombol proses, chatter, serta catatan konfirmasi. Rekap mempunyai kolom Nilai Pesanan (produk saja), Ongkos Kirim, Total, dan Status Pesanan beserta jumlah per kolom; filter periode, status pesanan, dan hasil pencocokan; pengelompokan per klien, status, dan hasil; serta ekspor lembar kerja melalui fitur Export bawaan Odoo. Tombol **Buka Rekap** pada form pesanan (tab Pengiriman dan Rekap) membuka baris rekap pesanan itu, dan daftar pesanan menampilkan kolom Pencocokan Pembayaran untuk Kepala Administrasi.

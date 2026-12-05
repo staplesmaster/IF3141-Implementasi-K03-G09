@@ -133,6 +133,9 @@ class KnrOrder(models.Model):
             if vals.get("name", "New") == "New":
                 vals["name"] = self.env["ir.sequence"].next_by_code("knr.order") or "New"
         records = super(KnrOrder, self.with_context(knr_line_edit=_LINE_EDIT_TOKEN)).create(vals_list).with_env(self.env)
+        # Q-13: every order is listed in the rekap from the start. clean_context keeps the
+        # form's default_* keys (e.g. default_service_datetime) off the rekap's related fields.
+        self.env["knr.reconciliation"].sudo().with_context(clean_context(self.env.context)).create([{"order_id": rec.id} for rec in records])
         for rec in records:
             rec._create_capacity_rows()
             rec._notify_event("new", _("Pesanan dibuat dengan status Diterima."))
@@ -387,15 +390,13 @@ class KnrOrder(models.Model):
             order._set_state("cancel")
             order._notify_event("cancel", _("Pesanan dibatalkan oleh %s. Alasan: %s") % (self.env.user.name, order.cancellation_reason))
 
-    def action_create_reconciliation(self):
+    def action_open_reconciliation(self):
         self.ensure_one()
         if not self.env.user.has_group("knr_order.group_knr_admin"):
-            raise AccessError(_("Hanya Kepala Administrasi yang dapat membuat rekap pencocokan."))
-        existing = self.env["knr.reconciliation"].search([("order_id", "=", self.id)], limit=1)
-        if existing:
-            rec = existing
-        else:
-            rec = self.env["knr.reconciliation"].create({"order_id": self.id})
+            raise AccessError(_("Hanya Kepala Administrasi yang dapat membuka rekap pencocokan."))
+        rec = self.env["knr.reconciliation"].search([("order_id", "=", self.id)], limit=1)
+        if not rec:
+            rec = self.env["knr.reconciliation"].sudo().with_context(clean_context(self.env.context)).create({"order_id": self.id}).with_env(self.env)
         return {"type": "ir.actions.act_window", "res_model": "knr.reconciliation", "view_mode": "form", "res_id": rec.id}
 
     def action_copy_order(self):
