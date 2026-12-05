@@ -76,14 +76,35 @@ class KnrProduct(models.Model):
 
 
 class KnrShippingConfig(models.Model):
+    """Shipping rule (D-04). Each order keeps the rule it was priced with (D-05 id_ketentuan)."""
     _name = "knr.shipping.config"
     _description = "Ketentuan Ongkos Kirim"
+    _order = "effective_from desc, id desc"
 
-    name = fields.Char(default="Ketentuan Ongkos Kirim", required=True)
+    name = fields.Char(string="Nama Ketentuan", default="Ketentuan Ongkos Kirim", required=True)
     rate_per_km = fields.Monetary(string="Tarif per Kilometer", required=True, default=0)
     free_distance_km = fields.Float(string="Batas Jarak Gratis (km)", required=True, default=0)
+    effective_from = fields.Date(string="Berlaku Mulai", required=True, default=fields.Date.context_today)
     currency_id = fields.Many2one("res.currency", default=lambda self: self.env.company.currency_id)
-    active = fields.Boolean(default=True)
+    active = fields.Boolean(string="Aktif", default=True)
+    order_count = fields.Integer(string="Dipakai Pesanan", compute="_compute_order_count")
+
+    def _compute_order_count(self):
+        counts = dict(self.env["knr.order"].sudo()._read_group([("shipping_config_id", "in", self.ids)], ["shipping_config_id"], ["__count"]))
+        for rec in self:
+            rec.order_count = counts.get(rec, 0)
+
+    @api.model
+    def _current(self, day=None):
+        """The active rule with the latest effective date on or before `day` (default: today)."""
+        day = day or fields.Date.context_today(self)
+        return self.sudo().search([("active", "=", True), ("effective_from", "<=", day)], limit=1)
+
+    def write(self, vals):
+        locked = {"rate_per_km", "free_distance_km", "effective_from", "currency_id"}.intersection(vals)
+        if locked and self.env["knr.order"].sudo().search_count([("shipping_config_id", "in", self.ids)], limit=1):
+            raise ValidationError(_("Ketentuan ini sudah dipakai pesanan, sehingga tarif, batas jarak, dan tanggal berlakunya tidak dapat diubah. Buat ketentuan baru dengan tanggal berlaku yang sesuai."))
+        return super().write(vals)
 
     @api.constrains("rate_per_km", "free_distance_km")
     def _check_nonnegative(self):

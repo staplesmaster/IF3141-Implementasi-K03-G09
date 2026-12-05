@@ -55,6 +55,8 @@ class KnrOrder(models.Model):
     distance_km = fields.Float(string="Jarak Pengiriman (km)", required=True, default=0)
     shipping_fee = fields.Monetary(string="Ongkos Kirim", compute="_compute_amounts", store=True, tracking=True)
     shipping_basis = fields.Char(string="Dasar Ongkos Kirim", compute="_compute_amounts", store=True)
+    shipping_config_id = fields.Many2one("knr.shipping.config", string="Ketentuan Ongkos Kirim", readonly=True, copy=False, ondelete="restrict",
+                                         help="Ketentuan yang dipakai pesanan ini. Ditetapkan saat pesanan dibuat dan tidak berubah ketika tarif baru berlaku.")
     manual_shipping = fields.Boolean(string="Penyesuaian Manual")
     manual_shipping_amount = fields.Monetary(string="Ongkos Kirim Manual")
     change_reason = fields.Char(string="Alasan Perubahan", copy=False)
@@ -76,6 +78,7 @@ class KnrOrder(models.Model):
     total = fields.Monetary(compute="_compute_amounts", store=True)
     currency_id = fields.Many2one("res.currency", default=lambda self: self.env.company.currency_id)
     capacity_ids = fields.One2many("knr.capacity", "order_id", string="Konfirmasi Kapasitas")
+    capacity_history_ids = fields.One2many("knr.capacity", "order_id", string="Riwayat Konfirmasi", domain=[("active", "=", False)], context={"active_test": False})
     history_ids = fields.One2many("knr.order.history", "order_id", string="Riwayat Perubahan")
     cancellation_reason = fields.Text(string="Alasan Pembatalan", tracking=True, copy=False)
     delivery_datetime = fields.Datetime(string="Waktu Dikirim", readonly=True, copy=False)
@@ -129,7 +132,8 @@ class KnrOrder(models.Model):
                     raise UserError(_("Peluang harus Disepakati dan menggunakan klien yang sama."))
                 if opportunity.order_id:
                     raise UserError(_("Peluang ini sudah memiliki pesanan."))
-            vals.update(state="received", received_at=fields.Datetime.now(), recorder_id=self.env.uid)
+            vals.update(state="received", received_at=fields.Datetime.now(), recorder_id=self.env.uid,
+                        shipping_config_id=self.env["knr.shipping.config"]._current().id)
             if vals.get("name", "New") == "New":
                 vals["name"] = self.env["ir.sequence"].next_by_code("knr.order") or "New"
         records = super(KnrOrder, self.with_context(knr_line_edit=_LINE_EDIT_TOKEN)).create(vals_list).with_env(self.env)
@@ -147,19 +151,21 @@ class KnrOrder(models.Model):
     def _sync_capacity_rows(self, reset=False):
         for order in self:
             departments = set(order.line_ids.mapped("product_id.department"))
+            # D-09: a dropped department or a decision that no longer holds is kept as
+            # history (archived, "Masih Berlaku" off) and replaced by a fresh pending row.
             for capacity in order.capacity_ids:
-                if capacity.department not in departments:
-                    capacity.sudo().unlink()
-                elif reset:
-                    capacity.sudo()._reset_decision()
+                if capacity.department not in departments or (reset and (capacity.decision != "pending" or capacity.production_done)):
+                    capacity.sudo()._invalidate()
+            order.invalidate_recordset(["capacity_ids"])
             for dept in sorted(departments, key=DEPARTMENT_ORDER.index):
                 if not order.capacity_ids.filtered(lambda c: c.department == dept):
                     self.env["knr.capacity"].sudo().create({"order_id": order.id, "department": dept})
 
-    @api.depends("line_ids.subtotal", "distance_km", "client_id.partnership", "manual_shipping", "manual_shipping_amount")
+    @api.depends("line_ids.subtotal", "distance_km", "client_id.partnership", "manual_shipping", "manual_shipping_amount",
+                 "shipping_config_id.rate_per_km", "shipping_config_id.free_distance_km")
     def _compute_amounts(self):
-        config = self.env["knr.shipping.config"].sudo().search([("active", "=", True)], limit=1, order="id desc")
         for order in self:
+            config = order.shipping_config_id.sudo()
             order.subtotal = sum(order.line_ids.mapped("subtotal"))
             if order.manual_shipping:
                 fee = order.manual_shipping_amount
@@ -167,9 +173,9 @@ class KnrOrder(models.Model):
             elif order.client_id.partnership == "partner":
                 fee, basis = 0, "Gratis - klien mitra"
             elif config and order.distance_km <= config.free_distance_km:
-                fee, basis = 0, "Gratis - dalam batas jarak"
+                fee, basis = 0, "Gratis - dalam batas jarak (%s)" % config.name
             elif config:
-                fee, basis = config.rate_per_km * order.distance_km, "Tarif per km x jarak"
+                fee, basis = config.rate_per_km * order.distance_km, "Tarif per km x jarak (%s)" % config.name
             else:
                 fee, basis = 0, "Ketentuan ongkos kirim belum diatur"
             order.shipping_fee = fee
@@ -201,7 +207,7 @@ class KnrOrder(models.Model):
                 raise ValidationError(_("Pesanan dari formulir sementara wajib mencantumkan penyetuju formulir."))
 
     def write(self, vals):
-        protected = {"state", "reconciliation_state", "reconciliation_ids", "capacity_ids", "history_ids", "received_at", "recorder_id", "delivery_datetime", "completion_datetime", "opportunity_id", "copied_from_id", "name", "subtotal", "shipping_fee", "shipping_basis", "total", *CAKE_CHECK_FIELDS}
+        protected = {"state", "reconciliation_state", "reconciliation_ids", "capacity_ids", "capacity_history_ids", "shipping_config_id", "history_ids", "received_at", "recorder_id", "delivery_datetime", "completion_datetime", "opportunity_id", "copied_from_id", "name", "subtotal", "shipping_fee", "shipping_basis", "total", *CAKE_CHECK_FIELDS}
         if protected.intersection(vals):
             raise UserError(_("Data proses hanya dapat diubah melalui tindakan yang sesuai."))
         shipping_fields = {"manual_shipping", "manual_shipping_amount", "manual_shipping_reason"}
@@ -225,7 +231,11 @@ class KnrOrder(models.Model):
                     snapshot_fields |= {"shipping_fee"}
                 old_values = order._snapshot(snapshot_fields)
                 old_departments = set(order.line_ids.mapped("department"))
-                super(KnrOrder, order.with_context(knr_line_edit=_LINE_EDIT_TOKEN)).write(vals)
+                order_vals = dict(vals)
+                if not order.shipping_config_id:
+                    # An order saved before any rule existed picks up the current rule on its next edit.
+                    order_vals["shipping_config_id"] = self.env["knr.shipping.config"]._current().id
+                super(KnrOrder, order.with_context(knr_line_edit=_LINE_EDIT_TOKEN)).write(order_vals)
                 reason = vals.get("change_reason") or vals.get("manual_shipping_reason") or order.manual_shipping_reason
                 new_values = order._snapshot(snapshot_fields)
                 self.env["knr.order.history"].sudo().create({"order_id": order.id, "description": reason, "changed_by": self.env.uid, "old_summary": old_values, "new_summary": new_values})
@@ -502,6 +512,8 @@ class KnrCapacity(models.Model):
     reason = fields.Text(string="Alasan jika tidak sanggup")
     confirmed_by = fields.Many2one("res.users", string="Dikonfirmasi Oleh", readonly=True)
     confirmed_at = fields.Datetime(string="Waktu Konfirmasi", readonly=True)
+    active = fields.Boolean(string="Masih Berlaku", default=True, readonly=True)
+    invalidated_at = fields.Datetime(string="Tidak Berlaku Sejak", readonly=True)
     production_done = fields.Boolean(string="Produksi Bagian Selesai", readonly=True)
     produced_by = fields.Many2one("res.users", string="Ditandai Oleh", readonly=True)
     produced_at = fields.Datetime(string="Waktu Produksi Selesai", readonly=True)
@@ -513,16 +525,16 @@ class KnrCapacity(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        protected = {"decision", "confirmed_by", "confirmed_at", "order_id", "department", "production_done", "produced_by", "produced_at"}
+        protected = {"decision", "confirmed_by", "confirmed_at", "order_id", "department", "production_done", "produced_by", "produced_at", "active", "invalidated_at"}
         if protected.intersection(vals):
             raise UserError(_("Keputusan kapasitas dan produksi hanya dapat diubah melalui tombol yang tersedia."))
         if "reason" in vals:
             self._check_department_access()
         return super().write(vals)
 
-    def _reset_decision(self):
-        super(KnrCapacity, self).write({"decision": "pending", "reason": False, "confirmed_by": False, "confirmed_at": False,
-                                        "production_done": False, "produced_by": False, "produced_at": False})
+    def _invalidate(self):
+        """KonfirmasiKapasitas.invalidate(): keep the row as history, no longer valid (D-09)."""
+        super(KnrCapacity, self).write({"active": False, "invalidated_at": fields.Datetime.now()})
 
     def _mark_produced(self):
         super(KnrCapacity, self).write({"production_done": True, "produced_by": self.env.uid, "produced_at": fields.Datetime.now()})

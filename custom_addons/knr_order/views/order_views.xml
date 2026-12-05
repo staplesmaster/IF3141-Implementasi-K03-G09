@@ -269,6 +269,7 @@
 
                                 <field name="shipping_fee" readonly="1"/>
                                 <field name="shipping_basis" readonly="1"/>
+                                <field name="shipping_config_id"/>
                             </group>
 
                             <button
@@ -309,6 +310,18 @@
                                     <field name="production_done"/>
                                     <field name="produced_by"/>
                                     <field name="produced_at"/>
+                                </tree>
+                            </field>
+                            <separator string="Riwayat Konfirmasi (tidak berlaku lagi)" invisible="not capacity_history_ids"/>
+                            <field name="capacity_history_ids" readonly="1" invisible="not capacity_history_ids">
+                                <tree default_order="invalidated_at desc" decoration-muted="1">
+                                    <field name="department"/>
+                                    <field name="decision" widget="badge"/>
+                                    <field name="reason"/>
+                                    <field name="confirmed_by"/>
+                                    <field name="confirmed_at"/>
+                                    <field name="production_done"/>
+                                    <field name="invalidated_at"/>
                                 </tree>
                             </field>
                         </page>
