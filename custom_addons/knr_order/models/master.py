@@ -61,7 +61,14 @@ class KnrProduct(models.Model):
     description = fields.Text(string="Keterangan")
     active = fields.Boolean(default=True)
 
-    _sql_constraints = [("name_category_unique", "unique(name, category)", "Nama produk sudah digunakan dalam kategori tersebut.")]
+    @api.constrains("name", "category", "active")
+    def _check_unique_name(self):
+        # Case-insensitive and ignoring surrounding spaces; archived products do not block a name.
+        for rec in self.filtered("active"):
+            name = (rec.name or "").strip()
+            clash = self.with_context(active_test=True).search([("id", "!=", rec.id), ("category", "=", rec.category), ("name", "ilike", name)])
+            if clash.filtered(lambda p: (p.name or "").strip().lower() == name.lower()):
+                raise ValidationError(_("Nama produk sudah digunakan dalam kategori tersebut."))
 
 
 class KnrShippingConfig(models.Model):

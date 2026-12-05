@@ -45,8 +45,10 @@ class KnrOpportunity(models.Model):
 
     def _sync_followup_activity(self):
         activity_xmlid = "knr_order.activity_type_followup"
-        self.activity_unlink([activity_xmlid])
-        for rec in self:
+        # sudo: Odoo refuses to notify the assignee when the acting user has no
+        # email address; the acting user is still recorded as the author.
+        self.sudo().activity_unlink([activity_xmlid])
+        for rec in self.sudo():
             if rec.followup_date and rec.stage not in ("agreed", "lost"):
                 rec.activity_schedule(activity_xmlid, date_deadline=rec.followup_date, user_id=rec.user_id.id, summary=_("Tindak lanjut: %s") % rec.name, note=rec.followup_plan or "")
 
@@ -67,8 +69,3 @@ class KnrOpportunity(models.Model):
             "default_opportunity_id": self.id,
         }
         return action
-
-    @api.model
-    def get_followup_reminders(self):
-        deadline = fields.Date.add(fields.Date.context_today(self), days=3)
-        return self.search([("followup_date", "!=", False), ("followup_date", "<=", deadline), ("stage", "not in", ["agreed", "lost"])])

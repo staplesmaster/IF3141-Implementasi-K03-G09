@@ -4,12 +4,12 @@ Addon Odoo 17 untuk mendukung proses PB-04 Pemesanan dan Pengiriman Catering/Sna
 
 ## Fitur dan layar
 
-1. **Daftar Pesanan / Form Pesanan** — nomor unik, klien, item, kuantitas, jadwal, alamat, jarak, catatan, total dan ongkos kirim.
+1. **Daftar Pesanan / Form Pesanan** — nomor unik, klien, item, kuantitas, jadwal, alamat, jarak, catatan, total dan ongkos kirim. Pencarian mendukung filter rentang Tanggal Layanan.
 2. **Detail & Riwayat Pesanan** — chatter, riwayat perubahan, riwayat kapasitas, status pemenuhan, dan catatan pengiriman.
 3. **Konfirmasi Kapasitas** — Kepala Bakery dan Kepala Dapur Saji mencatat Sanggup/Tidak Sanggup beserta alasan. Status Kapasitas Dikonfirmasi hanya tercapai jika seluruh departemen yang dibutuhkan menyatakan sanggup.
-4. **Kebutuhan Produksi per Tanggal** — filter tanggal lokal, departemen, dan status; cetak PDF memuat total per produk dan rincian pesanan.
-5. **Jadwal Pengiriman per Tanggal** — filter tanggal lokal dan status, daftar terurut berdasarkan jam layanan, serta cetak PDF.
-6. **CRM & Peluang** — tahap Baru, Ditawarkan, Disepakati, Batal, aktivitas pengingat otomatis, dan kelanjutan pesanan oleh Controller/Pengganti.
+4. **Kebutuhan Produksi per Tanggal** — filter tanggal lokal, bagian produksi (terisi otomatis sesuai grup pengguna), dan status; cetak PDF memuat total per produk dan rincian pesanan. Menu membuka form filter baru dan tidak menyimpan data.
+5. **Jadwal Pengiriman per Tanggal** — filter tanggal lokal dan status, daftar terurut berdasarkan jam layanan, serta cetak PDF. Menu membuka form filter baru dan tidak menyimpan data.
+6. **CRM & Peluang** — tahap Baru, Ditawarkan, Disepakati, Batal yang dipindahkan Kepala Marketing dengan mengklik statusbar, pengelompokan per tahap dan penanggung jawab, aktivitas pengingat otomatis, dan kelanjutan pesanan oleh Controller/Pengganti.
 7. **Master Data & Administrasi** — klien, produk/paket, ketentuan ongkos kirim, dan pengguna/hak akses.
 8. **Rekap Pencocokan POS CSA** — menyimpan hasil pencocokan manual Sesuai/Selisih. Tidak ada integrasi atau pemrosesan pembayaran.
 
@@ -57,7 +57,7 @@ Jika akun Kepala Administrasi juga bertugas mengelola pengguna, berikan hak **Ad
 ## Konfigurasi awal
 
 1. Buat data **Ketentuan Ongkos Kirim** dengan tarif per kilometer dan batas jarak gratis sesuai keputusan manajemen. Nilai tidak diisi otomatis karena dokumen kebutuhan tidak menetapkan angka tarif.
-2. Masukkan data klien institusi dan produk/paket.
+2. Masukkan data klien institusi dan produk/paket. Nama produk harus unik dalam satu kategori tanpa membedakan huruf besar/kecil; produk yang diarsipkan tidak menghalangi nama baru.
 3. Pastikan setiap produk mempunyai bagian produksi penanggung jawab (Bakery atau Dapur Saji).
 4. Buat akun Odoo untuk pegawai dan tetapkan grup sesuai matriks akses.
 5. Buat pesanan dengan minimal satu baris produk.
@@ -65,7 +65,8 @@ Jika akun Kepala Administrasi juga bertugas mengelola pengguna, berikan hak **Ad
 ## Catatan ruang lingkup
 
 - Resep, data kepegawaian, inventaris, akuntansi, pembayaran dan optimasi rute tidak dibuat.
-- Komunikasi pelanggan tetap dapat dilakukan melalui WhatsApp. Pemberitahuan peristiwa pesanan masuk ke Inbox Odoo penerima dan tercatat pada chatter, terhubung ke pesanan.
+- Komunikasi pelanggan tetap dapat dilakukan melalui WhatsApp. Pemberitahuan peristiwa pesanan masuk ke Inbox Odoo penerima dan tercatat pada chatter, terhubung ke pesanan. Pemberitahuan tetap terkirim walaupun akun pengirim tidak memiliki alamat email; pengirim tetap tercatat sebagai penulis pesan.
+- Pengingat aktivitas untuk penerima yang memilih notifikasi *email* hanya terkirim jika server email keluar dan `mail.default.from` dikonfigurasi. Tanpa itu, gunakan notifikasi *Handle in Odoo* (Inbox) pada preferensi pengguna.
 - Pembayaran tetap diperiksa manual di POS CSA. Modul hanya menyimpan hasil pencocokan.
 - Nilai ongkos kirim manual memerlukan grup Kepala Administrasi atau Pengguna Berwenang dan alasan penyesuaian.
 - Perubahan produk/jumlah/waktu setelah kapasitas dikonfirmasi mengembalikan pesanan ke Diterima dan meminta konfirmasi ulang.
@@ -81,7 +82,7 @@ docker compose up -d db
 docker compose run --rm --no-deps web odoo -d knr_test -i knr_order --test-enable --test-tags /knr_order --stop-after-init --without-demo=all
 ```
 
-Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. Tiga tes bawaan mencakup penomoran dan status awal pesanan, prasyarat kapasitas sebelum produksi, serta larangan mengubah status secara langsung.
+Untuk pengujian ulang pada database tersebut, gunakan `-u knr_order`. `tests/common.py` menyediakan satu akun uji per role (bukan superuser) beserta data master. `test_order.py` mencakup penomoran, status awal, prasyarat kapasitas, dan larangan mengubah status langsung; `test_review_fixes.py` mencakup akun tanpa email, perpindahan tahap peluang, keunikan nama produk, dan layar laporan yang tidak menyimpan data.
 
 Pada database demo yang sudah ada, jalankan upgrade modul sesuai petunjuk instalasi, lalu tetapkan ulang akun pengganti ke grup **Petugas Pengganti** dan lepaskan grup **Kepala Controller**. Grup lama tetap menjadi Controller agar akses akun yang sudah ada tidak diubah otomatis.
 

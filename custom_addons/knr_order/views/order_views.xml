@@ -285,6 +285,14 @@
                 <field name="client_id"/>
                 <field name="service_datetime"/>
 
+                <!-- FILTER TANGGAL LAYANAN -->
+                <filter
+                    name="service_period"
+                    string="Tanggal Layanan"
+                    date="service_datetime"
+                />
+                <separator/>
+
                 <!-- FILTER STATUS -->
                 <filter
                     name="received"

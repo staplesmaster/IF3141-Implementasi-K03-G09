@@ -214,7 +214,20 @@ class KnrOrder(models.Model):
         for group in groups:
             users |= self.env.ref("knr_order.group_knr_" + group).sudo().users
         partners = users.filtered(lambda user: user.active and not user.share).mapped("partner_id")
-        return self.with_context(knr_internal_notification=True).message_post(body="%s: %s" % (self.name, summary), partner_ids=partners.ids, message_type="notification", subtype_xmlid="mail.mt_note")
+        return self._knr_post("%s: %s" % (self.name, summary), partners)
+
+    def _knr_post(self, body, partners=None):
+        """Post a chatter notification authored by the acting user.
+
+        Runs as superuser because Odoo refuses to post for a user whose account
+        has no email address; the author is still set to the acting user, and
+        delivery goes to the Odoo Inbox only (see _notify_get_recipients).
+        """
+        self.ensure_one()
+        partner_ids = partners.ids if partners else []
+        return self.sudo().with_context(knr_internal_notification=True).message_post(
+            body=body, partner_ids=partner_ids, author_id=self.env.user.partner_id.id,
+            message_type="notification", subtype_xmlid="mail.mt_note")
 
     def _notify_get_recipients(self, message, msg_vals, **kwargs):
         recipients = super()._notify_get_recipients(message, msg_vals, **kwargs)
@@ -318,7 +331,7 @@ class KnrOrder(models.Model):
             if not order.manual_shipping_reason:
                 raise UserError(_("Alasan penyesuaian ongkos kirim wajib diisi."))
             # The write path records the actual old/new amounts, even without this button.
-            order.message_post(body=_("Penyesuaian ongkos kirim tercatat pada riwayat. Alasan: %s") % order.manual_shipping_reason)
+            order._knr_post(_("Penyesuaian ongkos kirim tercatat pada riwayat. Alasan: %s") % order.manual_shipping_reason)
 
 
 class KnrOrderLine(models.Model):
@@ -405,7 +418,7 @@ class KnrCapacity(models.Model):
         self._check_department_access()
         for rec in self:
             super(KnrCapacity, rec).write({"decision": "yes", "confirmed_by": self.env.uid, "confirmed_at": fields.Datetime.now(), "reason": False})
-            rec.order_id.message_post(body=_("%s menyatakan SANGGUP untuk pesanan %s.") % (dict(rec._fields["department"].selection).get(rec.department), rec.order_id.name))
+            rec.order_id._knr_post(_("%s menyatakan SANGGUP untuk pesanan %s.") % (dict(rec._fields["department"].selection).get(rec.department), rec.order_id.name))
             rec.order_id._update_capacity_state()
 
     def action_confirm_no(self):
@@ -438,15 +451,22 @@ class KnrOrderHistory(models.Model):
     changed_at = fields.Datetime(default=fields.Datetime.now, readonly=True)
 
 
-class KnrProductionReport(models.Model):
+class KnrProductionReport(models.TransientModel):
     _name = "knr.production.report"
     _description = "Daftar Kebutuhan Produksi"
 
-    service_date = fields.Date(default=fields.Date.context_today, required=True)
-    department = fields.Selection([("bakery", "Bakery"), ("kitchen", "Dapur Saji")], required=True)
+    service_date = fields.Date(string="Tanggal Layanan", default=fields.Date.context_today, required=True)
+    department = fields.Selection([("bakery", "Bakery"), ("kitchen", "Dapur Saji")], string="Bagian Produksi", required=True, default=lambda self: self._default_department())
     state = fields.Selection(ORDER_STATES, string="Status Pesanan")
-    order_ids = fields.Many2many("knr.order", compute="_compute_orders")
-    line_ids = fields.Many2many("knr.order.line", compute="_compute_lines")
+    order_ids = fields.Many2many("knr.order", string="Pesanan", compute="_compute_orders")
+    line_ids = fields.Many2many("knr.order.line", string="Rincian Produk", compute="_compute_lines")
+
+    def _default_department(self):
+        user = self.env.user
+        bakery, kitchen = user.has_group("knr_order.group_knr_bakery"), user.has_group("knr_order.group_knr_kitchen")
+        if bakery != kitchen:
+            return "bakery" if bakery else "kitchen"
+        return False
 
     @api.depends("service_date", "department", "state")
     @api.depends_context("tz")
@@ -475,13 +495,13 @@ class KnrProductionReport(models.Model):
         return self.env.ref("knr_order.action_report_production").report_action(self)
 
 
-class KnrDeliveryReport(models.Model):
+class KnrDeliveryReport(models.TransientModel):
     _name = "knr.delivery.report"
     _description = "Jadwal Pengiriman per Tanggal"
 
-    service_date = fields.Date(default=fields.Date.context_today, required=True)
+    service_date = fields.Date(string="Tanggal Layanan", default=fields.Date.context_today, required=True)
     state = fields.Selection(ORDER_STATES, string="Status Pesanan")
-    order_ids = fields.Many2many("knr.order", compute="_compute_orders")
+    order_ids = fields.Many2many("knr.order", string="Pesanan", compute="_compute_orders")
 
     @api.depends("service_date", "state")
     @api.depends_context("tz")
