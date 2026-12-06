@@ -1,8 +1,4 @@
-# Panduan Pengguna — Pengelolaan Pesanan Institusi Kedai Nyonya Rumah
-
-| Tanggal | Perubahan |
-|---|---|
-| 2026-12-05 | Panduan pengguna pertama untuk modul `knr_order` versi 17.0.1.7.0, satu bab per peran, dengan screenshot dari versi tersebut. |
+# Panduan Pengguna Sistem Informaasi Pengelolaan Pesanan Institusi Kedai Nyonya Rumah
 
 Panduan ini untuk pegawai Kedai Nyonya Rumah (KNR) yang memakai aplikasi **Pengelolaan Pesanan KNR** di Odoo. Bab 1 dan 2 berlaku untuk semua pengguna; bab berikutnya cukup dibaca sesuai peran Anda. Petunjuk teknis (instalasi, upgrade, pengujian) ada di [README modul](../custom_addons/knr_order/README.md), dan pemetaan data pribadi ada di [DATA.md](../DATA.md).
 
@@ -66,15 +62,20 @@ Status tidak dapat diubah langsung. Jika produk, jumlah, atau tanggal/jam layana
 
 1. Buka alamat Odoo KNR, isi login dan password dari Kepala Administrasi.
 2. Pilih aplikasi **Pengelolaan Pesanan KNR**.
+
+![Halaman masuk](screenshots/01-login.png)
+
 3. Pemberitahuan pesanan (pesanan baru, perubahan, pembatalan, penolakan kapasitas, temuan Cake Shop) masuk ke ikon percakapan di kanan atas (**Inbox** Odoo) dan tercatat di bagian bawah form pesanan (chatter). Pemberitahuan tetap terkirim walaupun akun Anda tidak memiliki alamat email.
 
 Untuk menerima pemberitahuan di Odoo, buka nama Anda di kanan atas → **My Profile/Preferences** → pilih **Handle in Odoo** pada bagian notifikasi.
+
+![Pemberitahuan di Inbox Kepala Controller](screenshots/15-pemberitahuan.png)
 
 ### Daftar pesanan
 
 Menu **Pesanan → Daftar Pesanan** menampilkan semua pesanan yang boleh Anda lihat.
 
-![Daftar pesanan](screenshots/daftar_pesanan.png)
+![Daftar pesanan](screenshots/18-daftar-pesanan.png)
 
 - Ketik nomor pesanan atau nama klien di kotak pencarian.
 - Buka panah di kotak pencarian untuk filter: **Tanggal Layanan** (rentang tanggal), status (Diterima, Produksi, Pengiriman, Selesai, Dibatalkan), **Belum Diverifikasi**, dan **Perlu Perbaikan**. Bagian **Kelompokkan** mengelompokkan per status atau per klien.
@@ -84,7 +85,7 @@ Menu **Pesanan → Daftar Pesanan** menampilkan semua pesanan yang boleh Anda li
 
 Klik sebuah pesanan untuk membuka form-nya.
 
-![Form pesanan](screenshots/rincian_produk_pesanan.png)
+![Form pesanan](screenshots/06-rincian-pesanan.png)
 
 | Bagian | Isi |
 |---|---|
@@ -99,7 +100,7 @@ Klik sebuah pesanan untuk membuka form-nya.
 | Tab Pengiriman dan Rekap | Waktu dikirim, waktu selesai, status pencocokan pembayaran |
 | Chatter (bawah) | Pemberitahuan, perubahan status, dan catatan dengan nama pengirim dan waktunya |
 
-![Riwayat perubahan pesanan](screenshots/riwayat_perubahan_pesanan.png)
+![Riwayat perubahan pesanan](screenshots/09-riwayat-perubahan-pesanan.png)
 
 ---
 
@@ -108,6 +109,10 @@ Klik sebuah pesanan untuk membuka form-nya.
 ### 3.1 Mengelola klien institusi
 
 Menu **Klien Institusi** → **New**. Isi nama institusi, nama narahubung, nomor kontak, email (bila ada), alamat, dan status kemitraan (**Mitra** atau **Non-mitra**; klien mitra bebas ongkos kirim). Jika nama atau nomor kontak mirip klien yang sudah ada, muncul peringatan **Kemungkinan Duplikasi**: periksa dulu, lalu simpan bila memang klien berbeda.
+
+![Data klien beserta riwayat pesanannya](screenshots/02-data-klien.png)
+
+![Peringatan kemungkinan duplikasi](screenshots/03-peringatan-duplikasi-klien.png)
 
 Klien yang tidak lagi aktif diarsipkan (matikan **Aktif**), tidak dihapus, agar riwayat pesanannya tetap ada. Tombol **Pesanan** pada form klien membuka riwayat pesanan klien itu.
 
@@ -121,7 +126,7 @@ Narahubung, nomor kontak, email, dan alamat klien hanya terlihat oleh Kepala Con
 4. Isi **Catatan Khusus** pada tab **Catatan** bila perlu (alergi, kemasan, dan sebagainya).
 5. Klik ikon simpan (awan). Nomor pesanan dibuat, status menjadi **Diterima**, dan Kepala Cake Shop serta bagian produksi terkait mendapat pemberitahuan.
 
-![Form pesanan baru](screenshots/buat_pesanan.png)
+![Form pesanan baru](screenshots/05-buat-pesanan.png)
 
 Ongkos kirim dihitung otomatis: gratis untuk klien mitra atau jarak sampai batas jarak gratis; di atas batas itu, **tarif per km × jarak total**. Ketentuan tarif yang dipakai tersimpan pada pesanan, sehingga perubahan tarif kemudian tidak mengubah ongkos kirim pesanan ini.
 
@@ -141,6 +146,8 @@ Akibat perubahan:
 1. Buka pesanan, isi **Alasan Pembatalan** pada tab **Catatan**, lalu simpan.
 2. Klik **Batalkan Pesanan** dan konfirmasi. Status menjadi **Dibatalkan** dan bagian terkait diberi tahu.
 
+![Pesanan yang dibatalkan beserta alasannya](screenshots/10-pembatalan-pesanan.png)
+
 ### 3.5 Menyalin pesanan lama
 
 Gunakan untuk klien yang memesan ulang dengan isi serupa.
@@ -149,13 +156,13 @@ Gunakan untuk klien yang memesan ulang dengan isi serupa.
 2. Form pesanan baru terbuka **dan belum tersimpan**. Klien, alamat, jarak, catatan, produk, dan jumlah sudah terisi; harga memakai harga katalog saat ini; produk yang sudah tidak dijual tidak ikut.
 3. Isi **Tanggal dan Jam Layanan** (wajib), periksa isian lain, lalu simpan. Pesanan baru mencatat pesanan asalnya pada **Disalin dari Pesanan**. Jika form ditutup tanpa disimpan, tidak ada pesanan yang dibuat.
 
-![Salinan pesanan sebelum disimpan](screenshots/salin_pesanan.png)
+![Salinan pesanan sebelum disimpan](screenshots/19-salin-pesanan.png)
 
 ### 3.6 Meminta konfirmasi kapasitas ulang
 
 Jika sebuah bagian menyatakan **Tidak Sanggup**, Anda dan Petugas Pengganti mendapat pemberitahuan beserta alasannya. Setelah masalahnya diselesaikan (misalnya jumlah atau jadwal disesuaikan bersama klien), buka pesanan dan klik **Minta Konfirmasi Ulang** (hanya saat status **Diterima**). Keputusan lama pindah ke **Riwayat Konfirmasi** dan bagian produksi diminta memutuskan lagi.
 
-![Konfirmasi kapasitas dan riwayatnya](screenshots/detail_dan_konfirmasi_kapasitas_pesanan.png)
+![Konfirmasi kapasitas dan riwayatnya](screenshots/13-konfirmasi-kapasitas-pesanan.png)
 
 ### 3.7 Menindaklanjuti temuan Cake Shop
 
@@ -188,7 +195,7 @@ Kepala Cake Shop memeriksa rincian dan jadwal setiap pesanan baru, lalu mencatat
 3. Klik **Verifikasi Sesuai** jika semuanya benar, atau **Perlu Perbaikan** jika ada temuan.
 4. Pada jendela **Verifikasi Cake Shop**, isi **Catatan Verifikasi** (wajib untuk Perlu Perbaikan), lalu **Simpan Verifikasi**.
 
-![Jendela verifikasi Cake Shop](screenshots/verifikasi_cake_shop.png)
+![Jendela verifikasi Cake Shop](screenshots/11-verifikasi-cake-shop.png)
 
 Hasil **Perlu Perbaikan** dikirim ke Kepala Controller dan Petugas Pengganti. Jika kemudian produk, jumlah, atau jadwal pesanan diubah, hasil verifikasi kembali ke **Belum Diperiksa** dan pesanan perlu diperiksa lagi. Verifikasi tidak menahan proses produksi; bagian produksi tetap dapat mengonfirmasi kapasitas.
 
@@ -202,7 +209,7 @@ Hasil **Perlu Perbaikan** dikirim ke Kepala Controller dan Petugas Pengganti. Ji
 2. Buka baris, lalu klik **Sanggup**; atau isi **Alasan jika tidak sanggup** dan klik **Tidak Sanggup**.
 3. Setelah semua bagian yang dibutuhkan menyatakan Sanggup, pesanan otomatis menjadi **Kapasitas Dikonfirmasi**. Jika ada yang Tidak Sanggup, Kepala Controller diberi tahu.
 
-![Daftar konfirmasi kapasitas](screenshots/daftar_konfirmasi_kapasitas.png)
+![Daftar konfirmasi kapasitas](screenshots/12-daftar-konfirmasi-kapasitas.png)
 
 Keputusan hanya dapat diberikan selama pesanan berstatus **Diterima**. Jika pesanan diubah dan diminta konfirmasi ulang, baris baru **Menunggu** muncul; keputusan lama tetap tercatat sebagai riwayat.
 
@@ -210,13 +217,13 @@ Keputusan hanya dapat diberikan selama pesanan berstatus **Diterima**. Jika pesa
 
 Setelah bagian Anda selesai memproduksi, buka pesanan dan klik **Tandai Produksi Bagian Selesai**. Untuk pesanan yang melibatkan Bakery dan Dapur Saji, status baru menjadi **Diproduksi** setelah kedua bagian menandai; progresnya terlihat di tab **Konfirmasi Kapasitas**. Tombol hilang setelah bagian Anda menandai.
 
-![Produksi per bagian](screenshots/produksi_per_bagian.png)
+![Produksi per bagian](screenshots/14-produksi-per-bagian.png)
 
 ### 6.3 Kebutuhan produksi per tanggal
 
 Menu **Pesanan → Kebutuhan Produksi**. Pilih **Tanggal Layanan**; **Bagian Produksi** terisi sesuai peran Anda; **Status Pesanan** boleh dikosongkan (semua kecuali dibatalkan). Daftar menunjukkan pesanan, progres produksi, dan rincian produk. **Cetak Kebutuhan Produksi** membuat PDF berisi total per produk dan rincian per pesanan. Layar ini tidak menyimpan data; buka menu lagi untuk tanggal lain.
 
-![Kebutuhan produksi per tanggal](screenshots/kebutuhan_produksi_per_tanggal.png)
+![Kebutuhan produksi per tanggal](screenshots/16-kebutuhan-produksi.png)
 
 ---
 
@@ -226,7 +233,7 @@ Menu **Pesanan → Kebutuhan Produksi**. Pilih **Tanggal Layanan**; **Bagian Pro
 
 Menu **Pesanan → Jadwal Pengiriman**. Pilih **Tanggal Layanan** dan, bila perlu, status. Daftar diurutkan menurut jam layanan dan memuat klien, narahubung, nomor kontak, alamat, dan status. **Cetak Jadwal Pengiriman** membuat PDF untuk dibawa kurir.
 
-![Jadwal pengiriman](screenshots/jadwal_pengiriman.png)
+![Jadwal pengiriman](screenshots/17-jadwal-pengiriman.png)
 
 ### 7.2 Memperbarui status pengiriman
 
@@ -241,14 +248,14 @@ Jika alamat atau jadwal pesanan berubah setelah kapasitas dikonfirmasi, Anda men
 
 Menu **CRM & Peluang** berisi peluang pesanan dari calon klien atau klien lama.
 
-![Daftar peluang](screenshots/peluang_dan_tindak_lanjut.png)
+![Daftar peluang](screenshots/20-daftar-peluang.png)
 
 1. Klik **New**, isi **Nama Peluang**, **Klien Institusi**, perkiraan nilai dan waktu pesanan, serta **Kebutuhan Klien**.
 2. Pada tab **Interaksi dan Tindak Lanjut**, isi **Catatan Interaksi**, **Rencana Tindak Lanjut**, dan **Tenggat Tindak Lanjut**. Aktivitas pengingat dibuat otomatis untuk **Penanggung Jawab** dan dijadwalkan ulang jika tenggat berubah.
 3. Pindahkan tahap dengan mengklik statusbar di kanan atas: **Baru → Ditawarkan → Disepakati** atau **Batal**. Aktivitas pengingat dihapus saat peluang Disepakati atau Batal.
 4. Peluang **Disepakati** dilanjutkan menjadi pesanan oleh Kepala Controller atau Petugas Pengganti (bagian 3.8).
 
-![Form peluang](screenshots/form_peluang.png)
+![Form peluang](screenshots/21-form-peluang.png)
 
 Filter **Tindak Lanjut: Lewat / 3 Hari Lagi** menampilkan peluang yang tenggatnya sudah lewat atau dekat. Riwayat pesanan klien dapat dibaca dari menu **Klien Institusi**.
 
@@ -260,11 +267,13 @@ Filter **Tindak Lanjut: Lewat / 3 Hari Lagi** menampilkan peluang yang tenggatny
 
 Menu **Master Data & Administrasi → Produk dan Paket**. Isi nama, kategori (Snack Box/Catering), satuan, harga jual, dan **Bagian Produksi** penanggung jawab. Nama produk harus unik dalam satu kategori tanpa membedakan huruf besar/kecil. Produk yang tidak dijual lagi diarsipkan; pesanan lama tetap menyimpan produk dan harganya.
 
+![Produk dan paket](screenshots/04-produk-dan-paket.png)
+
 ### 9.2 Ketentuan ongkos kirim
 
 Menu **Master Data & Administrasi → Ketentuan Ongkos Kirim**. Setiap ketentuan berisi tarif per kilometer, batas jarak gratis, dan **Berlaku Mulai**. Pesanan baru memakai ketentuan aktif dengan tanggal berlaku terbaru yang tidak melewati hari pencatatan.
 
-![Ketentuan ongkos kirim yang sudah dipakai](screenshots/ketentuan_ongkos_kirim.png)
+![Ketentuan ongkos kirim yang sudah dipakai](screenshots/07-ketentuan-ongkos-kirim.png)
 
 Ketentuan yang sudah dipakai pesanan terkunci (kolom **Dipakai Pesanan** lebih dari 0). Untuk mengubah tarif, buat ketentuan **baru** dengan tanggal berlaku yang sesuai; ketentuan lama boleh diarsipkan. Pesanan lama tetap memakai ketentuan lamanya.
 
@@ -276,15 +285,17 @@ Untuk lokasi atau kondisi khusus:
 2. Centang **Penyesuaian Manual**, isi **Ongkos Kirim Manual** dan **Alasan Penyesuaian Ongkir**, lalu simpan.
 3. Klik **Catat Penyesuaian Manual** untuk menulis catatan di chatter. Nilai lama dan baru tercatat pada **Riwayat Perubahan**.
 
+![Ongkos kirim manual pada pesanan](screenshots/08-ongkos-kirim-pesanan.png)
+
 ### 9.4 Rekap pencocokan POS CSA
 
 Menu **Master Data & Administrasi → Rekap Pencocokan POS CSA**. Setiap pesanan otomatis masuk rekap sejak dibuat. Filter bawaan **Tidak Dibatalkan** menampilkan semua pesanan yang tidak dibatalkan; tambahkan filter **Periode Layanan** untuk memilih periode, atau filter **Dibatalkan** untuk melihat pesanan batal.
 
-![Rekap pencocokan](screenshots/rekap_pencocokan_pembayaran.png)
+![Rekap pencocokan](screenshots/25-rekap-pencocokan.png)
 
 Kolom **Nilai Pesanan** (produk saja), **Ongkos Kirim**, dan **Total** dijumlahkan di bawah daftar. Kelompokkan per klien, status pesanan, atau hasil pencocokan.
 
-![Rekap dikelompokkan per hasil pencocokan](screenshots/rekap_pencocokan_per_hasil.png)
+![Rekap dikelompokkan per hasil pencocokan](screenshots/26-rekap-per-hasil.png)
 
 Mencatat hasil:
 
@@ -294,7 +305,7 @@ Mencatat hasil:
 
 Jika hasil yang sudah dicatat ternyata keliru, isi **Alasan Membuka Kembali** lalu klik **Buka Kembali**. Hasil kembali ke **Belum Dicocokkan**, dan hasil lama beserta alasannya tercatat di chatter.
 
-![Hasil pencocokan](screenshots/hasil_pencocokan_pembayaran.png)
+![Hasil pencocokan](screenshots/27-hasil-pencocokan.png)
 
 Untuk lembar kerja: pilih baris di daftar rekap (centang kotak di kiri), lalu **Action → Export**.
 
@@ -307,7 +318,7 @@ Grup peran KNR pada form pengguna hanya tampil dalam **mode pengembang (Develope
 3. Pada tab **Access Rights**, pilih **satu** grup di bagian **Kedai Nyonya Rumah** sesuai matriks akses yang disahkan Direktur Operasional. Jangan memilih **Petugas Pengganti** di sini; gunakan **Penetapan Pengganti** (9.6).
 4. Simpan, lalu **Action → Change Password** untuk menetapkan password awal.
 
-![Form pengguna dengan grup KNR (mode pengembang)](screenshots/pengguna_dan_hak_akses.png)
+![Form pengguna dengan grup KNR (mode pengembang)](screenshots/22-pengguna-dan-hak-akses.png)
 
 Akun pegawai yang keluar dinonaktifkan (**Action → Archive**), tidak dihapus. Grup Kepala Administrasi sudah mencakup hak bawaan Odoo untuk mengelola pengguna, membuat kontak, dan ekspor data. Kepala Administrasi secara teknis dapat memberi dirinya grup apa pun, sehingga persetujuan Direktur Operasional tetap dijalankan sebagai prosedur dan setiap perubahan terekam di **Log Perubahan Akun**.
 
@@ -315,7 +326,7 @@ Akun pegawai yang keluar dinonaktifkan (**Action → Archive**), tidak dihapus. 
 
 Menu **Master Data & Administrasi → Penetapan Pengganti** → **New**. Isi **Petugas Pengganti**, **Menggantikan** (Kepala Controller), **Tanggal Mulai**, **Tanggal Selesai** (kosong berarti sampai diakhiri), dan **Disahkan Oleh**.
 
-![Penetapan pengganti](screenshots/penetapan_pengganti.png)
+![Penetapan pengganti](screenshots/24-penetapan-pengganti.png)
 
 - Grup Petugas Pengganti diberikan otomatis saat penetapan disimpan (jika periodenya sudah mulai) dan setiap hari pukul 00.05, lalu dicabut setelah Tanggal Selesai.
 - Untuk mengakhiri lebih awal, isi Tanggal Selesai dengan tanggal kemarin; grup langsung dicabut.
@@ -328,7 +339,7 @@ Status penetapan: **Terjadwal** (belum mulai), **Berlaku**, **Berakhir**.
 
 Menu **Master Data & Administrasi → Log Perubahan Akun** mencatat pembuatan akun, perubahan grup (termasuk hak yang ikut terbawa grup lain), aktif/nonaktif, dan perubahan login, beserta pelaku dan waktunya. Perubahan otomatis dari penetapan pengganti ditandai **Otomatis (Penetapan Pengganti)**; perubahan oleh sistem saat upgrade modul tercatat atas nama OdooBot. Log hanya dapat dibaca dan tidak dapat diubah atau dihapus.
 
-![Log perubahan akun](screenshots/log_perubahan_akun.png)
+![Log perubahan akun](screenshots/23-log-perubahan-akun.png)
 
 ---
 

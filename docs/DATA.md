@@ -1,11 +1,5 @@
 # DATA.md — Pemetaan Data Pribadi Modul `knr_order`
 
-| Tanggal | Perubahan |
-|---|---|
-| 2026-12-05 | Pemetaan pertama untuk modul `knr_order` versi 17.0.1.7.0 (CR-01, CR-02, CR-03). Masa simpan dan prosedur insiden masih berupa usulan yang perlu disahkan Direktur Operasional. |
-
-> Dokumen ini adalah pemetaan kesadaran pelindungan data untuk sistem pesanan institusi Kedai Nyonya Rumah (KNR), **bukan opini hukum**. Acuannya UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) dan kebutuhan kepatuhan CR-01 sampai CR-03 pada dokumen kebutuhan (M3).
-
 ## Ringkasan
 
 - Data pribadi utama adalah **narahubung klien institusi** (nama, nomor kontak, email, alamat) dan **identitas pegawai** pengguna sistem.
